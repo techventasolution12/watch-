@@ -79,7 +79,7 @@ const runtimeEnv =
  * Replace every bracketed placeholder below before launching ads.
  */
 export const storeConfig = {
-  storeName: runtimeEnv.VITE_STORE_NAME?.trim() || '[STORE NAME]',
+  storeName: runtimeEnv.VITE_STORE_NAME?.trim() || 'Luxury Watch',
   tagline: 'Curated Timepieces · Nepal',
   hero: {
     headline: 'Discover Your Perfect Timepiece.',
@@ -96,8 +96,8 @@ export const storeConfig = {
     whatsappNumber: runtimeEnv.VITE_WHATSAPP_NUMBER?.trim() || '9779717947443',
     displayPhone: runtimeEnv.VITE_WHATSAPP_NUMBER?.trim() || '+977 9717947443',
     email: '[STORE EMAIL]',
-    facebookUrl: '[FACEBOOK PAGE URL]',
-    instagramUrl: '[INSTAGRAM URL]',
+    facebookUrl: 'https://www.facebook.com/profile.php?id=61575347198142',
+    instagramUrl: 'https://www.instagram.com/luxurywacthzone/',
     serviceArea: 'Nepal Only',
   },
   tracking: {

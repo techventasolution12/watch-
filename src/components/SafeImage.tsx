@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Watch } from 'lucide-react';
 
 interface SafeImageProps {
@@ -20,11 +20,19 @@ export function SafeImage({
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
 
+  // Reset failure state whenever src changes so newly updated URLs retry rendering immediately.
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  const trimmed = src.trim();
+  const showFallback = !trimmed || failed;
+
   return (
     <div className={containerClassName}>
-      {!failed ? (
+      {!showFallback ? (
         <img
-          src={src}
+          src={trimmed}
           alt={alt}
           loading={loading}
           decoding="async"

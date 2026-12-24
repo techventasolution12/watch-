@@ -61,6 +61,12 @@ export function ProductEditor({ initialDraft, isNew, onSave, onCancel }: Product
       setMediaError('Image URL must start with https:// (or /src/assets/images/...).');
       return;
     }
+    if (trimmed.includes('console.cloudinary.com')) {
+      setMediaError(
+        'That looks like a Cloudinary dashboard link, not the photo file URL. In Cloudinary Media Library, click "Copy URL" so the link starts with https://res.cloudinary.com/...',
+      );
+      return;
+    }
     if (draft.images.length >= PRODUCT_CONSTRAINTS.MAX_IMAGES) {
       setMediaError(`Maximum ${PRODUCT_CONSTRAINTS.MAX_IMAGES} images allowed per watch.`);
       return;
