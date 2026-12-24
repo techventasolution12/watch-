@@ -19,6 +19,8 @@ export function HeroSection({ onShopNow, onExploreCollection }: HeroSectionProps
         alt={storeConfig.hero.imageAlt}
         loading="eager"
         fetchPriority="high"
+        maxWidth={1440}
+        sizes="100vw"
         containerClassName="absolute inset-0 bg-[#111110]"
         className="h-full w-full object-cover object-[72%_center] sm:object-[68%_center] lg:object-center"
       />

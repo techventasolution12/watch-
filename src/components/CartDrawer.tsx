@@ -34,7 +34,7 @@ export function CartDrawer({
       aria-labelledby="cart-drawer-title"
     >
       <div
-        className="absolute inset-0 bg-[#111110]/55 backdrop-blur-[1px]"
+        className="absolute inset-0 bg-[#111110]/60"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -79,6 +79,8 @@ export function CartDrawer({
                   <SafeImage
                     src={item.imageSrc}
                     alt={item.imageAlt}
+                    maxWidth={240}
+                    sizes="96px"
                     containerClassName="relative h-24 w-24 shrink-0 overflow-hidden border border-[#E4E2DC] bg-[#F2F1EE]"
                     className="h-full w-full object-cover"
                   />

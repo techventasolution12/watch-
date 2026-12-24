@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { SafeImage } from './SafeImage';
 import { uploadSignedMedia } from '../utils/mediaUpload';
+import { getCloudinaryVideoPosterUrl, optimizeCloudinaryVideoUrl } from '../utils/mediaOptimize';
 import {
   isSafeImageUrl,
   isSafeVideoUrl,
@@ -482,6 +483,8 @@ export function ProductEditor({ initialDraft, isNew, onSave, onCancel }: Product
                 <SafeImage
                   src={img.src}
                   alt={img.alt}
+                  maxWidth={280}
+                  sizes="128px"
                   containerClassName="relative h-24 w-32 shrink-0 overflow-hidden border border-[#E4E2DC] bg-[#F2F1EE]"
                   className="h-full w-full object-cover"
                 />
@@ -649,10 +652,11 @@ export function ProductEditor({ initialDraft, isNew, onSave, onCancel }: Product
           {draft.videoUrl && isSafeVideoUrl(draft.videoUrl) && (
             <div className="mt-4 max-w-md border border-[#E4E2DC] bg-[#111110]">
               <video
-                src={draft.videoUrl}
+                src={optimizeCloudinaryVideoUrl(draft.videoUrl, 720)}
+                poster={getCloudinaryVideoPosterUrl(draft.videoUrl, 720)}
                 controls
                 playsInline
-                preload="metadata"
+                preload="none"
                 className="aspect-video w-full object-contain"
               />
             </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Watch } from 'lucide-react';
+import { buildCloudinarySrcSet, optimizeCloudinaryImageUrl } from '../utils/mediaOptimize';
 
 interface SafeImageProps {
   src: string;
@@ -8,6 +9,8 @@ interface SafeImageProps {
   containerClassName?: string;
   loading?: 'eager' | 'lazy';
   fetchPriority?: 'high' | 'low' | 'auto';
+  maxWidth?: number;
+  sizes?: string;
 }
 
 export function SafeImage({
@@ -17,29 +20,41 @@ export function SafeImage({
   containerClassName = 'relative overflow-hidden bg-[#F2F1EE]',
   loading = 'lazy',
   fetchPriority = 'auto',
+  maxWidth = 900,
+  sizes,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
-
-  // Reset failure state whenever src changes so newly updated URLs retry rendering immediately.
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
+  const [loaded, setLoaded] = useState(false);
 
   const trimmed = src.trim();
-  const showFallback = !trimmed || failed;
+  const optimizedSrc = trimmed ? optimizeCloudinaryImageUrl(trimmed, maxWidth) : '';
+  const srcSet = trimmed
+    ? buildCloudinarySrcSet(trimmed, maxWidth <= 320 ? [160, 320] : [480, 800, 1200])
+    : undefined;
+
+  // Reset failure/load state whenever src changes so newly updated URLs render immediately.
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(false);
+  }, [optimizedSrc]);
+
+  const showFallback = !optimizedSrc || failed;
 
   return (
     <div className={containerClassName}>
       {!showFallback ? (
         <img
-          src={trimmed}
+          src={optimizedSrc}
+          srcSet={srcSet}
+          sizes={srcSet ? sizes || '(max-width: 768px) 100vw, 60vw' : undefined}
           alt={alt}
           loading={loading}
           decoding="async"
           fetchPriority={fetchPriority}
           referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
-          className={className}
+          className={`${className} transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       ) : (
         <div

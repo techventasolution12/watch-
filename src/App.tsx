@@ -1,16 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { FeaturedCollection } from './components/FeaturedCollection';
-import { ProductDetailsView } from './components/ProductDetailsView';
 import { TrustAndInfoSections } from './components/TrustAndInfoSections';
 import { CartDrawer } from './components/CartDrawer';
 import { OrderModal, type OrderInitialSelection } from './components/OrderModal';
 import { PolicyModal } from './components/PolicyModal';
 import { Footer } from './components/Footer';
-import { AdminLogin } from './components/AdminLogin';
-import { AdminDashboard } from './components/AdminDashboard';
+
+const ProductDetailsView = lazy(() =>
+  import('./components/ProductDetailsView').then((m) => ({ default: m.ProductDetailsView })),
+);
+const AdminLogin = lazy(() =>
+  import('./components/AdminLogin').then((m) => ({ default: m.AdminLogin })),
+);
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
+);
 import {
   storeConfig,
   type PolicyKey,
@@ -304,18 +311,26 @@ export default function App() {
 
       <main className="flex-1">
         {activeView === 'admin' ? (
-          authReady && authUser && isAuthorizedAdmin ? (
-            <AdminDashboard user={authUser} onBackToStore={() => handleNavigateHome()} />
-          ) : (
-            <AdminLogin
-              user={authUser}
-              authReady={authReady}
-              isAuthorizedAdmin={isAuthorizedAdmin}
-              checkingAdmin={checkingAdmin}
-              onRefreshAuth={handleRefreshAuth}
-              onBackToStore={() => handleNavigateHome()}
-            />
-          )
+          <Suspense
+            fallback={
+              <div className="flex min-h-[60vh] items-center justify-center px-4 text-sm text-[#5C5A55]">
+                Loading Admin Portal…
+              </div>
+            }
+          >
+            {authReady && authUser && isAuthorizedAdmin ? (
+              <AdminDashboard user={authUser} onBackToStore={() => handleNavigateHome()} />
+            ) : (
+              <AdminLogin
+                user={authUser}
+                authReady={authReady}
+                isAuthorizedAdmin={isAuthorizedAdmin}
+                checkingAdmin={checkingAdmin}
+                onRefreshAuth={handleRefreshAuth}
+                onBackToStore={() => handleNavigateHome()}
+              />
+            )}
+          </Suspense>
         ) : activeView === 'home' ? (
           <>
             <HeroSection
@@ -330,12 +345,20 @@ export default function App() {
             <TrustAndInfoSections />
           </>
         ) : (
-          <ProductDetailsView
-            product={selectedProduct}
-            onBack={() => handleNavigateHome('collection')}
-            onAddToCart={handleAddToCart}
-            onBuyNow={(product, variant, quantity) => handleOpenBuyNow(product, variant, quantity)}
-          />
+          <Suspense
+            fallback={
+              <div className="flex min-h-[60vh] items-center justify-center px-4 text-sm text-[#5C5A55]">
+                Loading watch details…
+              </div>
+            }
+          >
+            <ProductDetailsView
+              product={selectedProduct}
+              onBack={() => handleNavigateHome('collection')}
+              onAddToCart={handleAddToCart}
+              onBuyNow={(product, variant, quantity) => handleOpenBuyNow(product, variant, quantity)}
+            />
+          </Suspense>
         )}
       </main>
 

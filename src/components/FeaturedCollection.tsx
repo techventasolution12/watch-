@@ -69,6 +69,10 @@ export function FeaturedCollection({
                   <SafeImage
                     src={watch.images[0]?.src || ''}
                     alt={watch.images[0]?.alt || watch.name}
+                    loading="eager"
+                    fetchPriority="high"
+                    maxWidth={960}
+                    sizes="(max-width: 1024px) 100vw, 58vw"
                     containerClassName="relative aspect-[4/3] w-full overflow-hidden border border-[#E4E2DC] bg-[#F2F1EE]"
                     className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
                   />
@@ -158,6 +162,8 @@ export function FeaturedCollection({
                   <SafeImage
                     src={watch.images[0]?.src || ''}
                     alt={watch.images[0]?.alt || watch.name}
+                    maxWidth={640}
+                    sizes="(max-width: 768px) 100vw, 33vw"
                     containerClassName="relative aspect-[4/3] w-full overflow-hidden bg-[#F2F1EE]"
                     className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
                   />
