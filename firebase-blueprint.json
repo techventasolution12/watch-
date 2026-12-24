@@ -149,6 +149,61 @@
         }
       },
       "required": ["email", "role"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Singleton storefront configuration (/settings/store) editable exclusively by verified admins: brand identity, hero banner, contact/social links, delivery fees, reviews, and FAQ.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 80 },
+        "heroHeadline": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "heroSupportingText": { "type": "string", "maxLength": 240 },
+        "heroPrimaryCta": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "heroSecondaryCta": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "heroImage": { "type": "string", "maxLength": 1000, "pattern": "^$|^https://.+|^/src/assets/images/.+" },
+        "heroImageAlt": { "type": "string", "maxLength": 300 },
+        "whatsappNumber": { "type": "string", "maxLength": 20, "pattern": "^[0-9]*$" },
+        "displayPhone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "facebookUrl": { "type": "string", "maxLength": 400, "pattern": "^$|^https://.+" },
+        "instagramUrl": { "type": "string", "maxLength": 400, "pattern": "^$|^https://.+" },
+        "serviceArea": { "type": "string", "maxLength": 60 },
+        "insideValleyFeeNpr": { "type": "number" },
+        "outsideValleyFeeNpr": { "type": "number" },
+        "reviews": {
+          "type": "array",
+          "description": "Bounded list (max 20) of verified customer review objects."
+        },
+        "faqs": {
+          "type": "array",
+          "description": "Bounded list (max 20) of FAQ question/answer objects."
+        },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName",
+        "tagline",
+        "heroHeadline",
+        "heroSupportingText",
+        "heroPrimaryCta",
+        "heroSecondaryCta",
+        "heroImage",
+        "heroImageAlt",
+        "whatsappNumber",
+        "displayPhone",
+        "email",
+        "facebookUrl",
+        "instagramUrl",
+        "serviceArea",
+        "insideValleyFeeNpr",
+        "outsideValleyFeeNpr",
+        "reviews",
+        "faqs",
+        "updatedBy",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -157,6 +212,12 @@
         "$ref": "#/entities/Product"
       },
       "description": "Publicly readable (active == true only) watch catalog; admin-only writes and draft reads."
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/StoreSettings"
+      },
+      "description": "Publicly readable singleton store configuration (settingId == 'store'); admin-only writes."
     },
     "/admins/{adminUid}": {
       "schema": {

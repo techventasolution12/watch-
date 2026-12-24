@@ -214,6 +214,153 @@ service cloud.firestore {
         && isAdmin();
     }
 
+    function isAllowedHttpsOrEmpty(url, maxLen) {
+      return url is string && url.size() <= maxLen && (url == '' || url.matches('^https://.+'));
+    }
+
+    function isAllowedHeroImageUrl(url) {
+      return url is string
+        && url.size() <= 1000
+        && (url == '' || url.matches('^https://.+') || url.matches('^/src/assets/images/.+'));
+    }
+
+    function isValidReviewList(reviews) {
+      return reviews is list
+        && reviews.size() <= 20
+        && (reviews.size() == 0 || (
+          reviews[0] is map
+          && reviews[0].keys().hasAll(['id', 'customerName', 'city', 'rating', 'comment', 'verifiedDate', 'productName'])
+          && reviews[0].id is string
+          && reviews[0].id.size() >= 1
+          && reviews[0].id.size() <= 80
+          && reviews[0].customerName is string
+          && reviews[0].customerName.size() >= 1
+          && reviews[0].customerName.size() <= 80
+          && reviews[0].city is string
+          && reviews[0].city.size() <= 60
+          && reviews[0].rating is int
+          && reviews[0].rating >= 1
+          && reviews[0].rating <= 5
+          && reviews[0].comment is string
+          && reviews[0].comment.size() >= 1
+          && reviews[0].comment.size() <= 600
+          && reviews[0].verifiedDate is string
+          && reviews[0].verifiedDate.size() <= 40
+          && reviews[0].productName is string
+          && reviews[0].productName.size() <= 120
+        ));
+    }
+
+    function isValidFaqList(faqs) {
+      return faqs is list
+        && faqs.size() <= 20
+        && (faqs.size() == 0 || (
+          faqs[0] is map
+          && faqs[0].keys().hasAll(['id', 'question', 'answer'])
+          && faqs[0].id is string
+          && faqs[0].id.size() >= 1
+          && faqs[0].id.size() <= 80
+          && faqs[0].question is string
+          && faqs[0].question.size() >= 1
+          && faqs[0].question.size() <= 200
+          && faqs[0].answer is string
+          && faqs[0].answer.size() >= 1
+          && faqs[0].answer.size() <= 1000
+        ));
+    }
+
+    function hasExactStoreSettingsKeys(data) {
+      let keys = [
+        'storeName',
+        'tagline',
+        'heroHeadline',
+        'heroSupportingText',
+        'heroPrimaryCta',
+        'heroSecondaryCta',
+        'heroImage',
+        'heroImageAlt',
+        'whatsappNumber',
+        'displayPhone',
+        'email',
+        'facebookUrl',
+        'instagramUrl',
+        'serviceArea',
+        'insideValleyFeeNpr',
+        'outsideValleyFeeNpr',
+        'reviews',
+        'faqs',
+        'updatedBy',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidStoreSettingsData(data) {
+      return data.storeName is string
+        && data.storeName.size() >= 1
+        && data.storeName.size() <= 80
+        && data.tagline is string
+        && data.tagline.size() <= 80
+        && data.heroHeadline is string
+        && data.heroHeadline.size() >= 1
+        && data.heroHeadline.size() <= 120
+        && data.heroSupportingText is string
+        && data.heroSupportingText.size() <= 240
+        && data.heroPrimaryCta is string
+        && data.heroPrimaryCta.size() >= 1
+        && data.heroPrimaryCta.size() <= 40
+        && data.heroSecondaryCta is string
+        && data.heroSecondaryCta.size() >= 1
+        && data.heroSecondaryCta.size() <= 40
+        && isAllowedHeroImageUrl(data.heroImage)
+        && data.heroImageAlt is string
+        && data.heroImageAlt.size() <= 300
+        && data.whatsappNumber is string
+        && data.whatsappNumber.size() <= 20
+        && data.whatsappNumber.matches('^[0-9]*$')
+        && data.displayPhone is string
+        && data.displayPhone.size() <= 30
+        && data.email is string
+        && data.email.size() <= 120
+        && isAllowedHttpsOrEmpty(data.facebookUrl, 400)
+        && isAllowedHttpsOrEmpty(data.instagramUrl, 400)
+        && data.serviceArea is string
+        && data.serviceArea.size() <= 60
+        && data.insideValleyFeeNpr is int
+        && data.insideValleyFeeNpr >= 0
+        && data.insideValleyFeeNpr <= 100000
+        && data.outsideValleyFeeNpr is int
+        && data.outsideValleyFeeNpr >= 0
+        && data.outsideValleyFeeNpr <= 100000
+        && isValidReviewList(data.reviews)
+        && isValidFaqList(data.faqs)
+        && data.updatedBy is string
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Singleton Storefront Settings (public get of 'store' only, admin-only write) ---
+    match /settings/{settingId} {
+      allow get: if settingId == 'store';
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && settingId == 'store'
+        && hasExactStoreSettingsKeys(incoming())
+        && isValidStoreSettingsData(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && settingId == 'store'
+        && hasExactStoreSettingsKeys(incoming())
+        && isValidStoreSettingsData(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
     // --- Read-Only Admin RBAC Collection (never writable from clients) ---
     match /admins/{adminUid} {
       allow get: if isVerifiedUser()

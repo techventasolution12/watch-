@@ -3,6 +3,7 @@ import { Menu, ShoppingBag, X } from 'lucide-react';
 import { storeConfig } from '../config/storeConfig';
 
 interface HeaderProps {
+  storeName?: string;
   cartCount: number;
   activeView: 'home' | 'product';
   onNavigateHome: (sectionId?: string) => void;
@@ -16,7 +17,13 @@ const NAV_ITEMS = [
   { label: 'FAQ', sectionId: 'faq' },
 ];
 
-export function Header({ cartCount, activeView, onNavigateHome, onOpenCart }: HeaderProps) {
+export function Header({
+  storeName = storeConfig.storeName,
+  cartCount,
+  activeView,
+  onNavigateHome,
+  onOpenCart,
+}: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLinkClick = (sectionId?: string) => {
@@ -32,9 +39,9 @@ export function Header({ cartCount, activeView, onNavigateHome, onOpenCart }: He
           type="button"
           onClick={() => handleLinkClick()}
           className="font-display shrink-0 cursor-pointer whitespace-nowrap text-2xl font-medium tracking-tight text-[#111110] transition-opacity hover:opacity-75"
-          aria-label={`${storeConfig.storeName} home`}
+          aria-label={`${storeName} home`}
         >
-          {storeConfig.storeName}
+          {storeName}
         </button>
 
         {/* Zone 2: Concise single-line desktop navigation */}

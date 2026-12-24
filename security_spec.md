@@ -8,6 +8,7 @@
 - `createdAt` equals `request.time` on creation and is immutable on update. `updatedAt` equals `request.time` on both create and update. `updatedBy` must equal `request.auth.uid`.
 - No client (even an admin) may write to `/admins/{adminUid}` or escalate roles from the browser.
 - Every array (`images`, `variants`, `specifications`) is bounded by `.size()` limits and checked for element type on index `0`.
+- `/settings/store` is publicly readable via `get` only (`list` and `delete` are denied); only verified admins may `create` or `update` with exact keys, HTTPS/asset-path hero URLs, digits-only WhatsApp number, bounded delivery fees (`0..100000`), and bounded `reviews` (<= 20) & `faqs` (<= 20) lists.
 
 ## 2. Adversarial "Dirty Dozen" Test Payloads
 1. Anonymous visitor attempts `create` on `/products/WATCH-HACK` → **DENIED**
@@ -22,3 +23,5 @@
 10. Admin supplies `videoUrl: "javascript:alert(1)"` → **DENIED**
 11. Admin supplies oversized junk path ID (`> 80` chars or invalid chars `../../x`) → **DENIED**
 12. Authenticated non-admin attempts `create` on `/admins/{theirUid}` to self-grant admin → **DENIED**
+13. Anonymous visitor attempts `list` on `/settings` or `update`/`delete` on `/settings/store` → **DENIED**
+14. Admin writes `heroImage: "javascript:alert(1)"`, `facebookUrl: "http://bad"`, or negative delivery fee on `/settings/store` → **DENIED**

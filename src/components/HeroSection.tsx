@@ -1,13 +1,14 @@
 import { ArrowRight } from 'lucide-react';
-import { storeConfig } from '../config/storeConfig';
+import { type StoreSettings } from '../utils/storeSettingsValidation';
 import { SafeImage } from './SafeImage';
 
 interface HeroSectionProps {
+  settings: StoreSettings;
   onShopNow: () => void;
   onExploreCollection: () => void;
 }
 
-export function HeroSection({ onShopNow, onExploreCollection }: HeroSectionProps) {
+export function HeroSection({ settings, onShopNow, onExploreCollection }: HeroSectionProps) {
   return (
     <section
       aria-label="Hero showcase"
@@ -15,8 +16,8 @@ export function HeroSection({ onShopNow, onExploreCollection }: HeroSectionProps
     >
       {/* Full-bleed campaign photograph across entire viewport width */}
       <SafeImage
-        src={storeConfig.hero.image}
-        alt={storeConfig.hero.imageAlt}
+        src={settings.heroImage}
+        alt={settings.heroImageAlt}
         loading="eager"
         fetchPriority="high"
         maxWidth={1440}
@@ -38,15 +39,19 @@ export function HeroSection({ onShopNow, onExploreCollection }: HeroSectionProps
       {/* Foreground editorial copy aligned to container */}
       <div className="relative z-10 mx-auto flex min-h-[540px] w-full max-w-6xl items-center px-4 py-20 sm:min-h-[600px] sm:px-6 lg:min-h-[660px] lg:px-8">
         <div className="max-w-xl">
-          <p className="mb-5 text-xs font-medium tracking-[0.18em] text-[#D8D3C8] uppercase">
-            {storeConfig.tagline}
-          </p>
+          {settings.tagline && (
+            <p className="mb-5 text-xs font-medium tracking-[0.18em] text-[#D8D3C8] uppercase">
+              {settings.tagline}
+            </p>
+          )}
           <h1 className="font-display text-balance text-[clamp(2.6rem,5.2vw,4.5rem)] leading-[1.04] font-medium tracking-[-0.015em] text-[#FAFAF9]">
-            {storeConfig.hero.headline}
+            {settings.heroHeadline}
           </h1>
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-[#E4E1DA] sm:text-lg">
-            {storeConfig.hero.supportingText}
-          </p>
+          {settings.heroSupportingText && (
+            <p className="mt-6 max-w-lg text-base leading-relaxed text-[#E4E1DA] sm:text-lg">
+              {settings.heroSupportingText}
+            </p>
+          )}
 
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <button
@@ -54,7 +59,7 @@ export function HeroSection({ onShopNow, onExploreCollection }: HeroSectionProps
               onClick={onShopNow}
               className="inline-flex min-h-[48px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap bg-[#FAFAF9] px-7 text-sm font-semibold text-[#111110] transition-colors hover:bg-[#E7E4DC]"
             >
-              <span>{storeConfig.hero.primaryCta}</span>
+              <span>{settings.heroPrimaryCta}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
 
@@ -63,7 +68,7 @@ export function HeroSection({ onShopNow, onExploreCollection }: HeroSectionProps
               onClick={onExploreCollection}
               className="inline-flex min-h-[48px] cursor-pointer items-center justify-center whitespace-nowrap border border-[#FAFAF9]/55 bg-[#0C0C0B]/35 px-7 text-sm font-medium text-[#FAFAF9] transition-colors hover:border-[#FAFAF9] hover:bg-[#FAFAF9]/15"
             >
-              {storeConfig.hero.secondaryCta}
+              {settings.heroSecondaryCta}
             </button>
           </div>
 

@@ -4,10 +4,12 @@ import { storeConfig, type WatchProduct, type WatchVariant } from '../config/sto
 import { formatNpr } from '../utils/order';
 import { isSafeVideoUrl } from '../utils/productValidation';
 import { getCloudinaryVideoPosterUrl, optimizeCloudinaryVideoUrl } from '../utils/mediaOptimize';
+import { type StoreSettings } from '../utils/storeSettingsValidation';
 import { SafeImage } from './SafeImage';
 
 interface ProductDetailsViewProps {
   product: WatchProduct;
+  settings?: StoreSettings;
   onBack: () => void;
   onAddToCart: (product: WatchProduct, variant: WatchVariant, quantity: number) => void;
   onBuyNow: (product: WatchProduct, variant: WatchVariant, quantity: number) => void;
@@ -15,6 +17,7 @@ interface ProductDetailsViewProps {
 
 export function ProductDetailsView({
   product,
+  settings,
   onBack,
   onAddToCart,
   onBuyNow,
@@ -317,8 +320,10 @@ export function ProductDetailsView({
                   <p className="font-semibold text-[#111110]">Delivery & Cash on Delivery</p>
                   <p className="mt-1">{product.deliveryNote}</p>
                   <p className="mt-1 text-[#5C5A55]">
-                    Editable delivery rates: {formatNpr(storeConfig.delivery.insideValleyFeeNpr)}{' '}
-                    (Kathmandu Valley) · {formatNpr(storeConfig.delivery.outsideValleyFeeNpr)}{' '}
+                    Delivery rates:{' '}
+                    {formatNpr(settings?.insideValleyFeeNpr ?? storeConfig.delivery.insideValleyFeeNpr)}{' '}
+                    (Kathmandu Valley) ·{' '}
+                    {formatNpr(settings?.outsideValleyFeeNpr ?? storeConfig.delivery.outsideValleyFeeNpr)}{' '}
                     (Outside Valley).
                   </p>
                 </div>

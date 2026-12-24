@@ -45,6 +45,8 @@ import {
 import { type CodOrderPayload, type OrderSubmissionResult } from './utils/order';
 import { subscribePublicProducts } from './utils/productService';
 import { syncCartWithProducts } from './utils/productValidation';
+import { subscribeStoreSettings } from './utils/storeSettingsService';
+import { getDefaultStoreSettings, type StoreSettings } from './utils/storeSettingsValidation';
 
 type ActiveView = 'home' | 'product' | 'admin';
 
@@ -60,6 +62,9 @@ export default function App() {
     isAdminLocation() ? 'admin' : 'home',
   );
   const [liveProducts, setLiveProducts] = useState<WatchProduct[]>([]);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() =>
+    getDefaultStoreSettings(),
+  );
   const [selectedProductId, setSelectedProductId] = useState<string>(
     storeConfig.featuredWatches[0].id,
   );
@@ -111,6 +116,24 @@ export default function App() {
     );
     return unsubscribe;
   }, []);
+
+  // Public real-time Firestore store settings subscription (/settings/store).
+  useEffect(() => {
+    const unsubscribe = subscribeStoreSettings(
+      (nextSettings) => {
+        setStoreSettings(nextSettings);
+      },
+      (err) => {
+        console.warn('Unable to load live store settings; using defaults:', err);
+      },
+    );
+    return unsubscribe;
+  }, []);
+
+  // Keep the browser tab title aligned with the admin-edited store name.
+  useEffect(() => {
+    document.title = `${storeSettings.storeName} — Curated Timepieces | Nepal Cash on Delivery`;
+  }, [storeSettings.storeName]);
 
   // Use live Firestore catalog whenever active watches exist; fall back cleanly to starter watch until admin publishes.
   const catalogWatches = useMemo(
@@ -303,6 +326,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFAF9] text-[#111110]">
       <Header
+        storeName={storeSettings.storeName}
         cartCount={totalBagCount}
         activeView={activeView === 'admin' ? 'home' : activeView}
         onNavigateHome={handleNavigateHome}
@@ -319,9 +343,14 @@ export default function App() {
             }
           >
             {authReady && authUser && isAuthorizedAdmin ? (
-              <AdminDashboard user={authUser} onBackToStore={() => handleNavigateHome()} />
+              <AdminDashboard
+                user={authUser}
+                storeSettings={storeSettings}
+                onBackToStore={() => handleNavigateHome()}
+              />
             ) : (
               <AdminLogin
+                storeName={storeSettings.storeName}
                 user={authUser}
                 authReady={authReady}
                 isAuthorizedAdmin={isAuthorizedAdmin}
@@ -334,6 +363,7 @@ export default function App() {
         ) : activeView === 'home' ? (
           <>
             <HeroSection
+              settings={storeSettings}
               onShopNow={() => featuredPrimary && handleOpenBuyNow(featuredPrimary)}
               onExploreCollection={() => scrollToSection('collection')}
             />
@@ -342,7 +372,7 @@ export default function App() {
               onViewDetails={handleViewProductDetails}
               onBuyNow={(product) => handleOpenBuyNow(product)}
             />
-            <TrustAndInfoSections />
+            <TrustAndInfoSections settings={storeSettings} />
           </>
         ) : (
           <Suspense
@@ -354,6 +384,7 @@ export default function App() {
           >
             <ProductDetailsView
               product={selectedProduct}
+              settings={storeSettings}
               onBack={() => handleNavigateHome('collection')}
               onAddToCart={handleAddToCart}
               onBuyNow={(product, variant, quantity) => handleOpenBuyNow(product, variant, quantity)}
@@ -363,6 +394,7 @@ export default function App() {
       </main>
 
       <Footer
+        settings={storeSettings}
         onOpenPolicy={(key) => setActivePolicy(key)}
         onNavigateHome={handleNavigateHome}
         onOpenAdmin={handleOpenAdmin}
@@ -384,6 +416,7 @@ export default function App() {
       <OrderModal
         open={orderModalOpen}
         watches={catalogWatches}
+        settings={storeSettings}
         initialSelection={orderSelection}
         onClose={() => setOrderModalOpen(false)}
         onOrderConfirmed={handleOrderConfirmed}

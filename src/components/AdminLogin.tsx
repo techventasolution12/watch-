@@ -13,6 +13,7 @@ import { auth, formatAuthError } from '../lib/firebase';
 import { storeConfig } from '../config/storeConfig';
 
 interface AdminLoginProps {
+  storeName?: string;
   user: User | null;
   authReady: boolean;
   isAuthorizedAdmin: boolean;
@@ -22,6 +23,7 @@ interface AdminLoginProps {
 }
 
 export function AdminLogin({
+  storeName = storeConfig.storeName,
   user,
   authReady,
   isAuthorizedAdmin,
@@ -159,11 +161,11 @@ export function AdminLogin({
               <span>Admin Access</span>
             </div>
             <h1 className="font-display mt-2 text-3xl font-medium text-[#111110]">
-              {storeConfig.storeName}
+              {storeName}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[#5C5A55]">
               Sign in with your authorized administrator account to manage watches, prices, photos,
-              videos, and stock availability.
+              videos, hero banner, WhatsApp, social links, reviews, and FAQ.
             </p>
 
             {error && (

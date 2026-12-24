@@ -31,21 +31,28 @@ import {
   productToDraft,
   type ProductDraft,
 } from '../utils/productValidation';
+import { saveStoreSettings } from '../utils/storeSettingsService';
+import { type StoreSettings } from '../utils/storeSettingsValidation';
 import { ProductEditor } from './ProductEditor';
 import { SafeImage } from './SafeImage';
+import { StoreSettingsEditor } from './StoreSettingsEditor';
 
 interface AdminDashboardProps {
   user: User;
+  storeSettings: StoreSettings;
   onBackToStore: () => void;
 }
 
-export function AdminDashboard({ user, onBackToStore }: AdminDashboardProps) {
+type AdminTab = 'watches' | 'settings';
+
+export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDashboardProps) {
   const [products, setProducts] = useState<WatchProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isQuotaError, setIsQuotaError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const [activeTab, setActiveTab] = useState<AdminTab>('watches');
   const [editingDraft, setEditingDraft] = useState<ProductDraft | null>(null);
   const [editingIsNew, setEditingIsNew] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -89,6 +96,19 @@ export function AdminDashboard({ user, onBackToStore }: AdminDashboardProps) {
       showTransientNotice(`Saved changes to "${draft.name}". Live storefront updated.`);
     }
     setEditingDraft(null);
+  };
+
+  const handleSaveSettings = async (nextSettings: StoreSettings) => {
+    setError(null);
+    setIsQuotaError(false);
+    try {
+      await saveStoreSettings(nextSettings, user.uid);
+      showTransientNotice('Store settings saved. Your live storefront has been updated.');
+    } catch (err) {
+      setIsQuotaError(isQuotaExceededError(err));
+      setError(parseFirestoreErrorMessage(err));
+      throw err;
+    }
   };
 
   const handleToggleActive = async (product: WatchProduct) => {
@@ -225,7 +245,48 @@ export function AdminDashboard({ user, onBackToStore }: AdminDashboardProps) {
         </div>
       )}
 
-      {editingDraft ? (
+      {/* Section Tabs: Watches vs Store Settings */}
+      <div
+        role="tablist"
+        aria-label="Admin sections"
+        className="mt-6 flex gap-6 border-b border-[#E4E2DC]"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'watches'}
+          onClick={() => setActiveTab('watches')}
+          className={`min-h-[44px] cursor-pointer border-b-2 pb-2 text-sm font-medium transition-colors ${
+            activeTab === 'watches'
+              ? 'border-[#111110] text-[#111110]'
+              : 'border-transparent text-[#5C5A55] hover:text-[#111110]'
+          }`}
+        >
+          Watches ({products.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'settings'}
+          onClick={() => {
+            setEditingDraft(null);
+            setActiveTab('settings');
+          }}
+          className={`min-h-[44px] cursor-pointer border-b-2 pb-2 text-sm font-medium transition-colors ${
+            activeTab === 'settings'
+              ? 'border-[#111110] text-[#111110]'
+              : 'border-transparent text-[#5C5A55] hover:text-[#111110]'
+          }`}
+        >
+          Store Settings &amp; Content
+        </button>
+      </div>
+
+      {activeTab === 'settings' ? (
+        <div className="mt-8">
+          <StoreSettingsEditor currentSettings={storeSettings} onSave={handleSaveSettings} />
+        </div>
+      ) : editingDraft ? (
         <div className="mt-8">
           <ProductEditor
             initialDraft={editingDraft}

@@ -1,16 +1,22 @@
-import { storeConfig, type PolicyKey } from '../config/storeConfig';
+import { type PolicyKey } from '../config/storeConfig';
 import { buildWhatsAppOrderUrl, isValidConfiguredUrl } from '../utils/order';
+import { type StoreSettings } from '../utils/storeSettingsValidation';
 
 interface FooterProps {
+  settings: StoreSettings;
   onOpenPolicy: (key: PolicyKey) => void;
   onNavigateHome: (sectionId?: string) => void;
   onOpenAdmin?: () => void;
 }
 
-export function Footer({ onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProps) {
-  const whatsappUrl = buildWhatsAppOrderUrl(storeConfig.contact.whatsappNumber);
-  const hasFacebook = isValidConfiguredUrl(storeConfig.contact.facebookUrl);
-  const hasInstagram = isValidConfiguredUrl(storeConfig.contact.instagramUrl);
+export function Footer({ settings, onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProps) {
+  const whatsappUrl = buildWhatsAppOrderUrl(
+    settings.whatsappNumber,
+    undefined,
+    settings.storeName,
+  );
+  const hasFacebook = isValidConfiguredUrl(settings.facebookUrl);
+  const hasInstagram = isValidConfiguredUrl(settings.instagramUrl);
 
   return (
     <footer className="bg-[#111110] text-[#E4E1DA]">
@@ -23,7 +29,7 @@ export function Footer({ onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProp
               onClick={() => onNavigateHome()}
               className="font-display cursor-pointer text-2xl font-medium tracking-tight text-[#FAFAF9]"
             >
-              {storeConfig.storeName}
+              {settings.storeName}
             </button>
             <p className="mt-3 text-sm leading-relaxed text-[#B8B4AA]">
               Style, sophistication and confidence in every second. Delivering exclusively within
@@ -46,15 +52,26 @@ export function Footer({ onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProp
                     rel="noopener noreferrer"
                     className="text-[#FAFAF9] underline decoration-[#55524B] underline-offset-4 hover:decoration-[#FAFAF9]"
                   >
-                    {storeConfig.contact.displayPhone}
+                    {settings.displayPhone || settings.whatsappNumber}
                   </a>
                 ) : (
-                  <span className="text-[#D8D4CC]">{storeConfig.contact.whatsappNumber}</span>
+                  <span className="text-[#D8D4CC]">{settings.whatsappNumber || 'Not set'}</span>
                 )}
               </li>
+              {settings.email && (
+                <li>
+                  <span className="text-[#8E8A80]">Email: </span>
+                  <a
+                    href={`mailto:${settings.email}`}
+                    className="text-[#FAFAF9] underline decoration-[#55524B] underline-offset-4 hover:decoration-[#FAFAF9]"
+                  >
+                    {settings.email}
+                  </a>
+                </li>
+              )}
               <li>
                 <span className="text-[#8E8A80]">Delivery Area: </span>
-                <span>{storeConfig.contact.serviceArea}</span>
+                <span>{settings.serviceArea}</span>
               </li>
             </ul>
           </div>
@@ -69,7 +86,7 @@ export function Footer({ onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProp
                 <span className="text-[#8E8A80]">Facebook: </span>
                 {hasFacebook ? (
                   <a
-                    href={storeConfig.contact.facebookUrl}
+                    href={settings.facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#FAFAF9] underline decoration-[#55524B] underline-offset-4 hover:decoration-[#FAFAF9]"
@@ -77,14 +94,14 @@ export function Footer({ onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProp
                     Visit Page
                   </a>
                 ) : (
-                  <span className="text-[#D8D4CC]">{storeConfig.contact.facebookUrl}</span>
+                  <span className="text-[#D8D4CC]">Not added yet</span>
                 )}
               </li>
               <li>
                 <span className="text-[#8E8A80]">Instagram: </span>
                 {hasInstagram ? (
                   <a
-                    href={storeConfig.contact.instagramUrl}
+                    href={settings.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[#FAFAF9] underline decoration-[#55524B] underline-offset-4 hover:decoration-[#FAFAF9]"
@@ -92,7 +109,7 @@ export function Footer({ onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProp
                     Visit Profile
                   </a>
                 ) : (
-                  <span className="text-[#D8D4CC]">{storeConfig.contact.instagramUrl}</span>
+                  <span className="text-[#D8D4CC]">Not added yet</span>
                 )}
               </li>
             </ul>
@@ -146,7 +163,7 @@ export function Footer({ onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProp
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 text-xs text-[#9C978D] sm:flex-row sm:items-center">
           <p>
-            © {new Date().getFullYear()} {storeConfig.storeName}. All rights reserved.
+            © {new Date().getFullYear()} {settings.storeName}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>Nepal Cash on Delivery Storefront</span>

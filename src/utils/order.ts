@@ -68,13 +68,16 @@ export function isKathmanduValley(cityDistrict: string): boolean {
   );
 }
 
-export function getDeliveryFeeNpr(cityDistrict: string): number {
+export function getDeliveryFeeNpr(
+  cityDistrict: string,
+  fees?: { insideValleyFeeNpr: number; outsideValleyFeeNpr: number },
+): number {
+  const inside = fees ? fees.insideValleyFeeNpr : storeConfig.delivery.insideValleyFeeNpr;
+  const outside = fees ? fees.outsideValleyFeeNpr : storeConfig.delivery.outsideValleyFeeNpr;
   if (!cityDistrict.trim()) {
-    return storeConfig.delivery.insideValleyFeeNpr;
+    return inside;
   }
-  return isKathmanduValley(cityDistrict)
-    ? storeConfig.delivery.insideValleyFeeNpr
-    : storeConfig.delivery.outsideValleyFeeNpr;
+  return isKathmanduValley(cityDistrict) ? inside : outside;
 }
 
 export function calculateOrderTotals(unitPriceNpr: number, quantity: number, deliveryFeeNpr: number) {
@@ -187,10 +190,12 @@ export function isValidConfiguredWhatsApp(raw: string): boolean {
 export function buildWhatsAppOrderUrl(
   whatsappNumber: string,
   payload?: Partial<CodOrderPayload>,
+  storeNameOverride?: string,
 ): string | null {
   if (!isValidConfiguredWhatsApp(whatsappNumber)) {
     return null;
   }
+  const activeStoreName = storeNameOverride?.trim() || storeConfig.storeName;
   const digits = whatsappNumber.replace(/\D/g, '');
   const subtotal =
     payload && payload.unitPriceNpr && payload.quantity
@@ -199,7 +204,7 @@ export function buildWhatsAppOrderUrl(
 
   const lines = payload
     ? [
-        `Hello ${storeConfig.storeName}, I would like to place / confirm a Cash on Delivery watch order in Nepal.`,
+        `Hello ${activeStoreName}, I would like to place / confirm a Cash on Delivery watch order in Nepal.`,
         payload.orderReference ? `Order Ref: ${payload.orderReference}` : null,
         payload.productSummary ? `Product: ${payload.productSummary}` : null,
         payload.variantName && !payload.productSummary?.includes(payload.variantName)
@@ -219,7 +224,7 @@ export function buildWhatsAppOrderUrl(
         payload.address ? `Delivery Address: ${payload.address}` : null,
         payload.notes ? `Note: ${payload.notes}` : null,
       ].filter(Boolean)
-    : [`Hello ${storeConfig.storeName}, I have a question about a watch order in Nepal.`];
+    : [`Hello ${activeStoreName}, I have a question about a watch order in Nepal.`];
 
   return `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;
 }

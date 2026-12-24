@@ -25,6 +25,7 @@ import {
   type OrderValidationErrors,
 } from '../utils/order';
 import { trackConfirmedPurchase } from '../utils/metaPixel';
+import { type StoreSettings } from '../utils/storeSettingsValidation';
 
 export interface OrderInitialSelection {
   productId: string;
@@ -35,6 +36,7 @@ export interface OrderInitialSelection {
 interface OrderModalProps {
   open: boolean;
   watches: WatchProduct[];
+  settings?: StoreSettings;
   initialSelection: OrderInitialSelection;
   onClose: () => void;
   onOrderConfirmed: (result: OrderSubmissionResult, payload: CodOrderPayload) => void;
@@ -43,6 +45,7 @@ interface OrderModalProps {
 export function OrderModal({
   open,
   watches,
+  settings,
   initialSelection,
   onClose,
   onOrderConfirmed,
@@ -84,7 +87,17 @@ export function OrderModal({
   const selectedVariant =
     selectedProduct?.variants.find((v) => v.id === variantId) || selectedProduct?.variants[0];
 
-  const deliveryFeeNpr = getDeliveryFeeNpr(cityDistrict);
+  const activeStoreName = settings?.storeName || storeConfig.storeName;
+  const activeWhatsApp = settings?.whatsappNumber ?? storeConfig.contact.whatsappNumber;
+  const deliveryFeeNpr = getDeliveryFeeNpr(
+    cityDistrict,
+    settings
+      ? {
+          insideValleyFeeNpr: settings.insideValleyFeeNpr,
+          outsideValleyFeeNpr: settings.outsideValleyFeeNpr,
+        }
+      : undefined,
+  );
   const totals = calculateOrderTotals(
     selectedVariant?.priceNpr ?? selectedProduct?.priceNpr ?? 0,
     quantity,
@@ -102,7 +115,7 @@ export function OrderModal({
   const buildSummaryText = (payload: CodOrderPayload) =>
     [
       `Order Ref: ${payload.orderReference}`,
-      `Store: ${storeConfig.storeName}`,
+      `Store: ${activeStoreName}`,
       `Product: ${payload.productSummary}`,
       `Subtotal: ${formatNpr(payload.unitPriceNpr * payload.quantity)}`,
       `Delivery (${isKathmanduValley(payload.cityDistrict) ? 'Valley' : 'Outside Valley'}): ${formatNpr(payload.deliveryFeeNpr)}`,
@@ -221,8 +234,9 @@ export function OrderModal({
   };
 
   const whatsappFallbackUrl = buildWhatsAppOrderUrl(
-    storeConfig.contact.whatsappNumber,
+    activeWhatsApp,
     liveWhatsAppPayload,
+    activeStoreName,
   );
 
   return (
@@ -359,7 +373,7 @@ export function OrderModal({
                         </a>
                       ) : (
                         <span className="inline-flex min-h-[38px] items-center border border-[#C9A3A3] bg-[#FFFFFF] px-3 text-[11px] font-medium text-[#4B1717]">
-                          WhatsApp: {storeConfig.contact.whatsappNumber}
+                          WhatsApp: {activeWhatsApp}
                         </span>
                       )}
 

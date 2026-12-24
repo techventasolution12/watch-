@@ -2,10 +2,19 @@ import { useState } from 'react';
 import { ChevronDown, MessageCircle } from 'lucide-react';
 import { storeConfig } from '../config/storeConfig';
 import { buildWhatsAppOrderUrl } from '../utils/order';
+import { type StoreSettings } from '../utils/storeSettingsValidation';
 
-export function TrustAndInfoSections() {
-  const [openFaqId, setOpenFaqId] = useState<string>(storeConfig.faqs[0]?.id || '');
-  const whatsappUrl = buildWhatsAppOrderUrl(storeConfig.contact.whatsappNumber);
+interface TrustAndInfoSectionsProps {
+  settings: StoreSettings;
+}
+
+export function TrustAndInfoSections({ settings }: TrustAndInfoSectionsProps) {
+  const [openFaqId, setOpenFaqId] = useState<string>(settings.faqs[0]?.id || '');
+  const whatsappUrl = buildWhatsAppOrderUrl(
+    settings.whatsappNumber,
+    undefined,
+    settings.storeName,
+  );
 
   return (
     <>
@@ -70,7 +79,7 @@ export function TrustAndInfoSections() {
             </p>
           </div>
 
-          {storeConfig.customerReviews.length === 0 ? (
+          {settings.reviews.length === 0 ? (
             <div className="border border-[#E4E2DC] bg-[#FFFFFF] px-6 py-14 text-center sm:px-10">
               <p className="font-display text-2xl font-medium text-[#111110]">
                 No customer reviews published yet.
@@ -93,7 +102,7 @@ export function TrustAndInfoSections() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {storeConfig.customerReviews.map((review) => (
+              {settings.reviews.map((review) => (
                 <article
                   key={review.id}
                   className="flex flex-col border border-[#E4E2DC] bg-[#FFFFFF] p-6"
@@ -139,7 +148,7 @@ export function TrustAndInfoSections() {
           </div>
 
           <div className="divide-y divide-[#E4E2DC] border-y border-[#E4E2DC]">
-            {storeConfig.faqs.map((faq) => {
+            {settings.faqs.map((faq) => {
               const isOpen = openFaqId === faq.id;
               return (
                 <div key={faq.id}>
