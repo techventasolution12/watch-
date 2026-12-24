@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>[STORE NAME] — Discover Your Perfect Timepiece in Nepal</title>
+    <meta
+      name="description"
+      content="Explore refined wristwatches delivered across Nepal with Cash on Delivery. Style, sophistication, and confidence in every second."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="[STORE NAME] — Discover Your Perfect Timepiece" />
+    <meta
+      property="og:description"
+      content="Style, sophistication, and confidence in every second. Cash on Delivery ordering across Nepal."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="[STORE NAME] — Discover Your Perfect Timepiece" />
+    <meta
+      name="twitter:description"
+      content="Style, sophistication, and confidence in every second. Cash on Delivery ordering across Nepal."
+    />
+    <meta name="theme-color" content="#111110" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Store",
+        "name": "[STORE NAME]",
+        "description": "Minimalist luxury watch store serving customers across Nepal with Cash on Delivery.",
+        "areaServed": {
+          "@type": "Country",
+          "name": "Nepal"
+        },
+        "currenciesAccepted": "NPR",
+        "paymentAccepted": "Cash on Delivery"
+      }
+    </script>
+  </head>
+  <body class="bg-[#FAFAF9] text-[#141413] antialiased selection:bg-[#141413] selection:text-[#FAFAF9]">
+    <!--
+      Hidden static form blueprint for Netlify Forms build-time detection.
+      Do not remove: Netlify scans HTML at build time to register the "cod-order" form.
+    -->
+    <form
+      name="cod-order"
+      method="POST"
+      data-netlify="true"
+      netlify-honeypot="bot-field"
+      hidden
+    >
+      <input type="hidden" name="form-name" value="cod-order" />
+      <input type="text" name="bot-field" />
+      <input type="text" name="orderReference" />
+      <input type="text" name="customerName" />
+      <input type="tel" name="phone" />
+      <textarea name="address"></textarea>
+      <input type="text" name="cityDistrict" />
+      <input type="text" name="productSummary" />
+      <input type="text" name="productId" />
+      <input type="text" name="variantName" />
+      <input type="number" name="quantity" />
+      <input type="number" name="unitPriceNpr" />
+      <input type="number" name="deliveryFeeNpr" />
+      <input type="number" name="orderTotalNpr" />
+      <input type="text" name="paymentMethod" />
+      <textarea name="notes"></textarea>
+      <input type="text" name="submittedAt" />
+      <input type="text" name="sourcePage" />
+    </form>
+
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

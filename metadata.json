@@ -1,0 +1,6 @@
+{
+  "name": "Nepal Luxury Watch Store",
+  "description": "A minimalist, mobile-first luxury watch e-commerce storefront for Nepal with Cash on Delivery ordering, Netlify Forms support, and Meta Pixel tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

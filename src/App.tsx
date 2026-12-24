@@ -1,0 +1,375 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { Header } from './components/Header';
+import { HeroSection } from './components/HeroSection';
+import { FeaturedCollection } from './components/FeaturedCollection';
+import { ProductDetailsView } from './components/ProductDetailsView';
+import { TrustAndInfoSections } from './components/TrustAndInfoSections';
+import { CartDrawer } from './components/CartDrawer';
+import { OrderModal, type OrderInitialSelection } from './components/OrderModal';
+import { PolicyModal } from './components/PolicyModal';
+import { Footer } from './components/Footer';
+import { AdminLogin } from './components/AdminLogin';
+import { AdminDashboard } from './components/AdminDashboard';
+import {
+  storeConfig,
+  type PolicyKey,
+  type WatchProduct,
+  type WatchVariant,
+} from './config/storeConfig';
+import { auth, checkIsAuthorizedAdmin } from './lib/firebase';
+import {
+  addCartItem,
+  getCartCount,
+  getCartSubtotal,
+  loadCartFromStorage,
+  removeCartItem,
+  saveCartToStorage,
+  updateCartQuantity,
+  type CartItem,
+} from './utils/cart';
+import {
+  initMetaPixel,
+  trackAddToCart,
+  trackInitiateCheckout,
+  trackPageView,
+  trackViewContent,
+} from './utils/metaPixel';
+import { type CodOrderPayload, type OrderSubmissionResult } from './utils/order';
+import { subscribePublicProducts } from './utils/productService';
+import { syncCartWithProducts } from './utils/productValidation';
+
+type ActiveView = 'home' | 'product' | 'admin';
+
+function isAdminLocation(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return window.location.pathname === '/admin' || window.location.hash === '#/admin';
+}
+
+export default function App() {
+  const [activeView, setActiveView] = useState<ActiveView>(() =>
+    isAdminLocation() ? 'admin' : 'home',
+  );
+  const [liveProducts, setLiveProducts] = useState<WatchProduct[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState<string>(
+    storeConfig.featuredWatches[0].id,
+  );
+  const [cart, setCart] = useState<CartItem[]>(() => loadCartFromStorage());
+  const [cartOpen, setCartOpen] = useState(false);
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [orderSelection, setOrderSelection] = useState<OrderInitialSelection>({
+    productId: storeConfig.featuredWatches[0].id,
+    variantId: storeConfig.featuredWatches[0].variants[0].id,
+    quantity: 1,
+  });
+  const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
+  const [checkoutFromCart, setCheckoutFromCart] = useState(false);
+
+  // Firebase Auth readiness gate
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isAuthorizedAdmin, setIsAuthorizedAdmin] = useState(false);
+  const [checkingAdmin, setCheckingAdmin] = useState(false);
+
+  const verifyUserAdmin = useCallback(async (user: User | null) => {
+    setCheckingAdmin(true);
+    try {
+      const ok = await checkIsAuthorizedAdmin(user);
+      setIsAuthorizedAdmin(ok);
+    } finally {
+      setCheckingAdmin(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      setAuthReady(true);
+      void verifyUserAdmin(user);
+    });
+    return unsubscribe;
+  }, [verifyUserAdmin]);
+
+  // Public real-time Firestore watch catalog subscription (strictly active == true).
+  useEffect(() => {
+    const unsubscribe = subscribePublicProducts(
+      (products) => {
+        setLiveProducts(products);
+      },
+      (err) => {
+        console.warn('Unable to load live catalog; using starter preview:', err);
+      },
+    );
+    return unsubscribe;
+  }, []);
+
+  // Use live Firestore catalog whenever active watches exist; fall back cleanly to starter watch until admin publishes.
+  const catalogWatches = useMemo(
+    () => (liveProducts.length > 0 ? liveProducts : storeConfig.featuredWatches),
+    [liveProducts],
+  );
+
+  // Keep shopping bag synchronized with the latest prices, titles, and photos from Firestore.
+  useEffect(() => {
+    setCart((prev) => {
+      const synced = syncCartWithProducts(prev, catalogWatches);
+      return synced.changed ? synced.items : prev;
+    });
+  }, [catalogWatches]);
+
+  const selectedProduct = useMemo(
+    () => catalogWatches.find((p) => p.id === selectedProductId) || catalogWatches[0],
+    [catalogWatches, selectedProductId],
+  );
+
+  // Sync browser URL changes (/admin or #/admin) for back/forward navigation.
+  useEffect(() => {
+    const handleLocationChange = () => {
+      setActiveView((prev) => {
+        if (isAdminLocation()) {
+          return 'admin';
+        }
+        return prev === 'admin' ? 'home' : prev;
+      });
+    };
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+    };
+  }, []);
+
+  // Initialize Meta Pixel only when a valid numeric ID is provided, and fire initial PageView.
+  useEffect(() => {
+    initMetaPixel(storeConfig.tracking.metaPixelId);
+    trackPageView();
+  }, []);
+
+  // Persist shopping bag changes in localStorage cleanly.
+  useEffect(() => {
+    saveCartToStorage(cart);
+  }, [cart]);
+
+  const scrollToSection = (sectionId?: string) => {
+    if (!sectionId) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.setTimeout(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
+
+  const handleNavigateHome = (sectionId?: string) => {
+    if (isAdminLocation()) {
+      window.history.pushState(null, '', '/');
+    }
+    setActiveView('home');
+    scrollToSection(sectionId);
+  };
+
+  const handleOpenAdmin = () => {
+    if (!isAdminLocation()) {
+      window.history.pushState(null, '', '#/admin');
+    }
+    setActiveView('admin');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleRefreshAuth = async () => {
+    if (!auth.currentUser) {
+      return;
+    }
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+    setAuthUser(auth.currentUser);
+    await verifyUserAdmin(auth.currentUser);
+  };
+
+  const handleViewProductDetails = (product: WatchProduct) => {
+    setSelectedProductId(product.id);
+    setActiveView('product');
+    trackViewContent({
+      id: product.id,
+      name: product.name,
+      valueNpr: product.priceNpr,
+    });
+  };
+
+  const handleAddToCart = (product: WatchProduct, variant: WatchVariant, quantity: number) => {
+    if (!product.inStock || !variant.inStock) {
+      return;
+    }
+    const image = product.images[variant.imageIndex] || product.images[0];
+    setCart((prev) =>
+      addCartItem(prev, {
+        productId: product.id,
+        productName: product.name,
+        variantId: variant.id,
+        variantName: variant.name,
+        unitPriceNpr: variant.priceNpr,
+        quantity,
+        imageSrc: image?.src || '',
+        imageAlt: image?.alt || product.name,
+      }),
+    );
+
+    trackAddToCart({
+      id: product.id,
+      name: product.name,
+      variantName: variant.name,
+      valueNpr: variant.priceNpr,
+      quantity,
+    });
+  };
+
+  const handleOpenBuyNow = (product: WatchProduct, variant?: WatchVariant, quantity = 1) => {
+    const chosenVariant = variant || product.variants[0];
+    if (!chosenVariant || !product.inStock || !chosenVariant.inStock) {
+      return;
+    }
+    setCheckoutFromCart(false);
+    setOrderSelection({
+      productId: product.id,
+      variantId: chosenVariant.id,
+      quantity,
+    });
+    setOrderModalOpen(true);
+
+    trackInitiateCheckout(
+      [
+        {
+          id: product.id,
+          name: product.name,
+          variantName: chosenVariant.name,
+          valueNpr: chosenVariant.priceNpr,
+          quantity,
+        },
+      ],
+      chosenVariant.priceNpr * quantity,
+    );
+  };
+
+  const handleProceedFromCart = () => {
+    const first = cart[0];
+    if (!first) {
+      return;
+    }
+    setCartOpen(false);
+    setCheckoutFromCart(true);
+    setOrderSelection({
+      productId: first.productId,
+      variantId: first.variantId,
+      quantity: first.quantity,
+    });
+    setOrderModalOpen(true);
+
+    trackInitiateCheckout(
+      cart.map((item) => ({
+        id: item.productId,
+        name: item.productName,
+        variantName: item.variantName,
+        valueNpr: item.unitPriceNpr,
+        quantity: item.quantity,
+      })),
+      getCartSubtotal(cart),
+    );
+  };
+
+  const handleOrderConfirmed = (_result: OrderSubmissionResult, payload: CodOrderPayload) => {
+    if (checkoutFromCart) {
+      setCart((prev) =>
+        prev.filter(
+          (item) => !(item.productId === payload.productId && item.variantName === payload.variantName),
+        ),
+      );
+      setCheckoutFromCart(false);
+    }
+  };
+
+  const totalBagCount = getCartCount(cart);
+  const featuredPrimary = catalogWatches[0];
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#FAFAF9] text-[#111110]">
+      <Header
+        cartCount={totalBagCount}
+        activeView={activeView === 'admin' ? 'home' : activeView}
+        onNavigateHome={handleNavigateHome}
+        onOpenCart={() => setCartOpen(true)}
+      />
+
+      <main className="flex-1">
+        {activeView === 'admin' ? (
+          authReady && authUser && isAuthorizedAdmin ? (
+            <AdminDashboard user={authUser} onBackToStore={() => handleNavigateHome()} />
+          ) : (
+            <AdminLogin
+              user={authUser}
+              authReady={authReady}
+              isAuthorizedAdmin={isAuthorizedAdmin}
+              checkingAdmin={checkingAdmin}
+              onRefreshAuth={handleRefreshAuth}
+              onBackToStore={() => handleNavigateHome()}
+            />
+          )
+        ) : activeView === 'home' ? (
+          <>
+            <HeroSection
+              onShopNow={() => featuredPrimary && handleOpenBuyNow(featuredPrimary)}
+              onExploreCollection={() => scrollToSection('collection')}
+            />
+            <FeaturedCollection
+              watches={catalogWatches}
+              onViewDetails={handleViewProductDetails}
+              onBuyNow={(product) => handleOpenBuyNow(product)}
+            />
+            <TrustAndInfoSections />
+          </>
+        ) : (
+          <ProductDetailsView
+            product={selectedProduct}
+            onBack={() => handleNavigateHome('collection')}
+            onAddToCart={handleAddToCart}
+            onBuyNow={(product, variant, quantity) => handleOpenBuyNow(product, variant, quantity)}
+          />
+        )}
+      </main>
+
+      <Footer
+        onOpenPolicy={(key) => setActivePolicy(key)}
+        onNavigateHome={handleNavigateHome}
+        onOpenAdmin={handleOpenAdmin}
+      />
+
+      <CartDrawer
+        open={cartOpen}
+        items={cart}
+        onClose={() => setCartOpen(false)}
+        onUpdateQuantity={(productId, variantId, quantity) =>
+          setCart((prev) => updateCartQuantity(prev, productId, variantId, quantity))
+        }
+        onRemoveItem={(productId, variantId) =>
+          setCart((prev) => removeCartItem(prev, productId, variantId))
+        }
+        onProceedToCheckout={handleProceedFromCart}
+      />
+
+      <OrderModal
+        open={orderModalOpen}
+        watches={catalogWatches}
+        initialSelection={orderSelection}
+        onClose={() => setOrderModalOpen(false)}
+        onOrderConfirmed={handleOrderConfirmed}
+      />
+
+      <PolicyModal
+        policy={activePolicy ? storeConfig.policies[activePolicy] : null}
+        onClose={() => setActivePolicy(null)}
+      />
+    </div>
+  );
+}
