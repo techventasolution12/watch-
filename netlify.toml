@@ -2,6 +2,12 @@
   command = "npm run build"
   publish = "dist"
 
+# ADMIN_EMAIL is a login address, not a credential. It has to appear in
+# firestore.rules and src/lib/firebase.ts, so the secret scanner skips this one
+# key. Every other secret (e.g. CLOUDINARY_*) is still scanned.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "ADMIN_EMAIL"
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
