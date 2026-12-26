@@ -105,7 +105,7 @@ export const storeConfig = {
      * Add your numeric Meta Pixel ID in Netlify environment variables as VITE_META_PIXEL_ID
      * or directly here as a string (e.g. '123456789012345'). Leave empty until ready.
      */
-    metaPixelId: runtimeEnv.VITE_META_PIXEL_ID?.trim() || '',
+    metaPixelId: runtimeEnv.VITE_META_PIXEL_ID?.trim() || '2415870979175630',
   },
   orderBackend: {
     /**

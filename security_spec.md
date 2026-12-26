@@ -1,7 +1,7 @@
 # Security Specification — Luxury Watch Product Management
 
 ## 1. Data Invariants
-- Customer order PII (`customerName`, `phone`, `address`) is **never** stored in Firestore; COD orders remain privately inside Netlify Forms (`cod-order`).
+- Customer COD orders containing PII (`customerName`, `phone`, `address`) are stored in `/orders/{orderId}` as **write-only for public customers** (strict schema + mathematical total check `orderTotalNpr == (unitPriceNpr * quantity) + deliveryFeeNpr`); `get`, `list`, and status-only `update` are restricted strictly to verified admins; `delete` is denied for audit safety.
 - Public visitors may `get` or `list` `/products/{productId}` **only** when `resource.data.active == true`. Hidden drafts (`active == false`) are strictly restricted to verified admins.
 - Only verified admins (`request.auth.token.email_verified == true` AND either `email == 'techventasolution12@gmail.com'` or an existing `/admins/{uid}` document) may create, update, delete, or list inactive products.
 - Every product ID matches `^[a-zA-Z0-9_\-]+$` (max 80 chars) and equals `request.resource.data.id`.
@@ -25,3 +25,6 @@
 12. Authenticated non-admin attempts `create` on `/admins/{theirUid}` to self-grant admin → **DENIED**
 13. Anonymous visitor attempts `list` on `/settings` or `update`/`delete` on `/settings/store` → **DENIED**
 14. Admin writes `heroImage: "javascript:alert(1)"`, `facebookUrl: "http://bad"`, or negative delivery fee on `/settings/store` → **DENIED**
+15. Anonymous visitor or non-admin attempts `get` or `list` on `/orders` → **DENIED**
+16. Customer attempts to create `/orders/NP-HACK` with `status: "confirmed"` or tampered `orderTotalNpr != (unitPriceNpr * quantity) + deliveryFeeNpr` → **DENIED**
+17. Admin attempts to `delete` an order or overwrite `customerName`/`orderTotalNpr` on `update` → **DENIED**

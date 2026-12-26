@@ -52,7 +52,7 @@ export interface OrderSubmissionResult {
   success: boolean;
   orderReference: string;
   submittedAt: string;
-  mode: 'netlify-forms' | 'custom-endpoint' | 'none';
+  mode: 'firestore' | 'netlify-forms' | 'custom-endpoint' | 'none';
   reason?: 'preview_backend_unavailable' | 'network_error' | 'server_rejected';
   message: string;
 }

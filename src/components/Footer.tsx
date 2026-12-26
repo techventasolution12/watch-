@@ -4,12 +4,19 @@ import { type StoreSettings } from '../utils/storeSettingsValidation';
 
 interface FooterProps {
   settings: StoreSettings;
+  isLoading?: boolean;
   onOpenPolicy: (key: PolicyKey) => void;
   onNavigateHome: (sectionId?: string) => void;
   onOpenAdmin?: () => void;
 }
 
-export function Footer({ settings, onOpenPolicy, onNavigateHome, onOpenAdmin }: FooterProps) {
+export function Footer({
+  settings,
+  isLoading = false,
+  onOpenPolicy,
+  onNavigateHome,
+  onOpenAdmin,
+}: FooterProps) {
   const whatsappUrl = buildWhatsAppOrderUrl(
     settings.whatsappNumber,
     undefined,
@@ -24,13 +31,17 @@ export function Footer({ settings, onOpenPolicy, onNavigateHome, onOpenAdmin }: 
         <div className="grid grid-cols-1 gap-10 border-b border-[#2B2B28] pb-12 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div>
-            <button
-              type="button"
-              onClick={() => onNavigateHome()}
-              className="font-display cursor-pointer text-2xl font-medium tracking-tight text-[#FAFAF9]"
-            >
-              {settings.storeName}
-            </button>
+            {isLoading ? (
+              <div className="h-6 w-36 animate-pulse bg-[#2B2B28]" aria-label="Loading store name" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigateHome()}
+                className="font-display cursor-pointer text-2xl font-medium tracking-tight text-[#FAFAF9]"
+              >
+                {settings.storeName}
+              </button>
+            )}
             <p className="mt-3 text-sm leading-relaxed text-[#B8B4AA]">
               Style, sophistication and confidence in every second. Delivering exclusively within
               Nepal with Cash on Delivery.

@@ -37,6 +37,7 @@ import {
 } from './utils/cart';
 import {
   initMetaPixel,
+  isMetaPixelHeadLoaded,
   trackAddToCart,
   trackInitiateCheckout,
   trackPageView,
@@ -45,6 +46,12 @@ import {
 import { type CodOrderPayload, type OrderSubmissionResult } from './utils/order';
 import { subscribePublicProducts } from './utils/productService';
 import { syncCartWithProducts } from './utils/productValidation';
+import {
+  loadCachedPublicProducts,
+  loadCachedStoreSettings,
+  saveCachedPublicProducts,
+  saveCachedStoreSettings,
+} from './utils/storeCache';
 import { subscribeStoreSettings } from './utils/storeSettingsService';
 import { getDefaultStoreSettings, type StoreSettings } from './utils/storeSettingsValidation';
 
@@ -61,12 +68,22 @@ export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>(() =>
     isAdminLocation() ? 'admin' : 'home',
   );
-  const [liveProducts, setLiveProducts] = useState<WatchProduct[]>([]);
-  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() =>
-    getDefaultStoreSettings(),
+  const [initialProductsCache] = useState<WatchProduct[] | null>(() => loadCachedPublicProducts());
+  const [initialSettingsCache] = useState<StoreSettings | null>(() => loadCachedStoreSettings());
+  const [liveProducts, setLiveProducts] = useState<WatchProduct[]>(
+    () => initialProductsCache ?? [],
+  );
+  const [productsReady, setProductsReady] = useState<boolean>(
+    () => initialProductsCache !== null,
+  );
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(
+    () => initialSettingsCache ?? getDefaultStoreSettings(),
+  );
+  const [settingsReady, setSettingsReady] = useState<boolean>(
+    () => initialSettingsCache !== null,
   );
   const [selectedProductId, setSelectedProductId] = useState<string>(
-    storeConfig.featuredWatches[0].id,
+    () => initialProductsCache?.[0]?.id || storeConfig.featuredWatches[0].id,
   );
   const [cart, setCart] = useState<CartItem[]>(() => loadCartFromStorage());
   const [cartOpen, setCartOpen] = useState(false);
@@ -109,9 +126,12 @@ export default function App() {
     const unsubscribe = subscribePublicProducts(
       (products) => {
         setLiveProducts(products);
+        setProductsReady(true);
+        saveCachedPublicProducts(products);
       },
       (err) => {
         console.warn('Unable to load live catalog; using starter preview:', err);
+        setProductsReady(true);
       },
     );
     return unsubscribe;
@@ -122,24 +142,32 @@ export default function App() {
     const unsubscribe = subscribeStoreSettings(
       (nextSettings) => {
         setStoreSettings(nextSettings);
+        setSettingsReady(true);
+        saveCachedStoreSettings(nextSettings);
       },
       (err) => {
         console.warn('Unable to load live store settings; using defaults:', err);
+        setSettingsReady(true);
       },
     );
     return unsubscribe;
   }, []);
 
-  // Keep the browser tab title aligned with the admin-edited store name.
+  // Keep the browser tab title aligned with the admin-edited store name once loaded.
   useEffect(() => {
+    if (!settingsReady) {
+      return;
+    }
     document.title = `${storeSettings.storeName} — Curated Timepieces | Nepal Cash on Delivery`;
-  }, [storeSettings.storeName]);
+  }, [settingsReady, storeSettings.storeName]);
 
-  // Use live Firestore catalog whenever active watches exist; fall back cleanly to starter watch until admin publishes.
-  const catalogWatches = useMemo(
-    () => (liveProducts.length > 0 ? liveProducts : storeConfig.featuredWatches),
-    [liveProducts],
-  );
+  // Never flash the starter sample watch while Firestore is still loading on an uncached first visit.
+  const catalogWatches = useMemo(() => {
+    if (!productsReady) {
+      return [];
+    }
+    return liveProducts.length > 0 ? liveProducts : storeConfig.featuredWatches;
+  }, [liveProducts, productsReady]);
 
   // Keep shopping bag synchronized with the latest prices, titles, and photos from Firestore.
   useEffect(() => {
@@ -150,7 +178,10 @@ export default function App() {
   }, [catalogWatches]);
 
   const selectedProduct = useMemo(
-    () => catalogWatches.find((p) => p.id === selectedProductId) || catalogWatches[0],
+    () =>
+      catalogWatches.find((p) => p.id === selectedProductId) ||
+      catalogWatches[0] ||
+      storeConfig.featuredWatches[0],
     [catalogWatches, selectedProductId],
   );
 
@@ -172,10 +203,14 @@ export default function App() {
     };
   }, []);
 
-  // Initialize Meta Pixel only when a valid numeric ID is provided, and fire initial PageView.
+  // Initialize Meta Pixel only when a valid numeric ID is provided, and avoid duplicate initial PageView.
   useEffect(() => {
-    initMetaPixel(storeConfig.tracking.metaPixelId);
-    trackPageView();
+    const pixelId = storeConfig.tracking.metaPixelId;
+    const alreadyLoadedInHead = isMetaPixelHeadLoaded(pixelId);
+    initMetaPixel(pixelId);
+    if (!alreadyLoadedInHead) {
+      trackPageView();
+    }
   }, []);
 
   // Persist shopping bag changes in localStorage cleanly.
@@ -327,6 +362,7 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-[#FAFAF9] text-[#111110]">
       <Header
         storeName={storeSettings.storeName}
+        isLoading={!settingsReady}
         cartCount={totalBagCount}
         activeView={activeView === 'admin' ? 'home' : activeView}
         onNavigateHome={handleNavigateHome}
@@ -364,11 +400,18 @@ export default function App() {
           <>
             <HeroSection
               settings={storeSettings}
-              onShopNow={() => featuredPrimary && handleOpenBuyNow(featuredPrimary)}
+              isLoading={!settingsReady}
+              onShopNow={() => {
+                const targetWatch = catalogWatches[1] || featuredPrimary;
+                if (targetWatch) {
+                  handleViewProductDetails(targetWatch);
+                }
+              }}
               onExploreCollection={() => scrollToSection('collection')}
             />
             <FeaturedCollection
               watches={catalogWatches}
+              isLoading={!productsReady}
               onViewDetails={handleViewProductDetails}
               onBuyNow={(product) => handleOpenBuyNow(product)}
             />
@@ -395,6 +438,7 @@ export default function App() {
 
       <Footer
         settings={storeSettings}
+        isLoading={!settingsReady}
         onOpenPolicy={(key) => setActivePolicy(key)}
         onNavigateHome={handleNavigateHome}
         onOpenAdmin={handleOpenAdmin}

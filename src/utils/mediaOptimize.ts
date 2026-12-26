@@ -76,8 +76,9 @@ export function buildCloudinarySrcSet(url: string, widths: number[] = [480, 800,
 }
 
 /**
- * Optimizes a Cloudinary video URL for fast streaming on mobile & desktop:
- * automatic codec/format (`f_auto,vc_auto`), smart compression (`q_auto:eco`), and 720px max width.
+ * Optimizes a Cloudinary video URL for fast progressive streaming on mobile & desktop:
+ * forces widely-cached MP4 (`f_mp4`), smart compression (`q_auto:eco`), and responsive max width
+ * so phones start playing immediately without slow codec negotiation or transcoding stalls.
  */
 export function optimizeCloudinaryVideoUrl(url: string, maxWidth = 720): string {
   const trimmed = url.trim();
@@ -95,7 +96,7 @@ export function optimizeCloudinaryVideoUrl(url: string, maxWidth = 720): string 
     return trimmed;
   }
   const safeWidth = Math.max(360, Math.min(1280, Math.round(maxWidth)));
-  return `${prefix}f_auto,vc_auto,q_auto:eco,c_limit,w_${safeWidth}/${rest}`;
+  return `${prefix}f_mp4,q_auto:eco,c_limit,w_${safeWidth}/${rest}`;
 }
 
 /**

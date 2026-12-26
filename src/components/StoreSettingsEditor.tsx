@@ -451,6 +451,7 @@ export function StoreSettingsEditor({ currentSettings, onSave }: StoreSettingsEd
                 <SafeImage
                   src={draft.heroImage}
                   alt={draft.heroImageAlt || 'Hero banner preview'}
+                  loading="eager"
                   maxWidth={640}
                   sizes="448px"
                   containerClassName="relative aspect-[16/9] w-full overflow-hidden bg-[#111110]"

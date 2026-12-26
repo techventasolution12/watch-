@@ -165,7 +165,7 @@ export function AdminLogin({
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[#5C5A55]">
               Sign in with your authorized administrator account to manage watches, prices, photos,
-              videos, hero banner, WhatsApp, social links, reviews, and FAQ.
+              videos, COD orders, hero banner, WhatsApp, social links, reviews, and FAQ.
             </p>
 
             {error && (

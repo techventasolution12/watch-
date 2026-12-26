@@ -445,7 +445,7 @@ export function ProductEditor({ initialDraft, isNew, onSave, onCancel }: Product
             Product Photographs ({draft.images.length}/{PRODUCT_CONSTRAINTS.MAX_IMAGES})
           </h3>
           <span className="text-xs text-[#5C5A55]">
-            Admin-only signed upload (Netlify Function)
+            Admin-only signed upload (Server API)
           </span>
         </div>
 
@@ -652,12 +652,19 @@ export function ProductEditor({ initialDraft, isNew, onSave, onCancel }: Product
           {draft.videoUrl && isSafeVideoUrl(draft.videoUrl) && (
             <div className="mt-4 max-w-md border border-[#E4E2DC] bg-[#111110]">
               <video
+                key={draft.videoUrl}
                 src={optimizeCloudinaryVideoUrl(draft.videoUrl, 720)}
                 poster={getCloudinaryVideoPosterUrl(draft.videoUrl, 720)}
                 controls
                 playsInline
-                preload="none"
-                className="aspect-video w-full object-contain"
+                preload="metadata"
+                onError={(e) => {
+                  const videoEl = e.currentTarget;
+                  if (draft.videoUrl && videoEl.currentSrc !== draft.videoUrl) {
+                    videoEl.src = draft.videoUrl;
+                  }
+                }}
+                className="aspect-video max-h-[65svh] w-full object-contain"
               />
             </div>
           )}

@@ -4,6 +4,7 @@ import { storeConfig } from '../config/storeConfig';
 
 interface HeaderProps {
   storeName?: string;
+  isLoading?: boolean;
   cartCount: number;
   activeView: 'home' | 'product';
   onNavigateHome: (sectionId?: string) => void;
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
 
 export function Header({
   storeName = storeConfig.storeName,
+  isLoading = false,
   cartCount,
   activeView,
   onNavigateHome,
@@ -35,14 +37,21 @@ export function Header({
     <header className="sticky top-0 z-40 border-b border-[#E4E2DC]/80 bg-[#FAFAF9]/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Single-line brand wordmark */}
-        <button
-          type="button"
-          onClick={() => handleLinkClick()}
-          className="font-display shrink-0 cursor-pointer whitespace-nowrap text-2xl font-medium tracking-tight text-[#111110] transition-opacity hover:opacity-75"
-          aria-label={`${storeName} home`}
-        >
-          {storeName}
-        </button>
+        {isLoading ? (
+          <div
+            aria-label="Loading store name"
+            className="h-6 w-40 shrink-0 animate-pulse bg-[#E4E2DC]"
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleLinkClick()}
+            className="font-display shrink-0 cursor-pointer whitespace-nowrap text-2xl font-medium tracking-tight text-[#111110] transition-opacity hover:opacity-75"
+            aria-label={`${storeName} home`}
+          >
+            {storeName}
+          </button>
+        )}
 
         {/* Zone 2: Concise single-line desktop navigation */}
         <nav aria-label="Primary navigation" className="hidden items-center gap-8 md:flex">

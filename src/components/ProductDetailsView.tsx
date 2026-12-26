@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Film, Minus, Play, Plus, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
+import { ArrowLeft, Check, Film, Loader2, Minus, Play, Plus, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { storeConfig, type WatchProduct, type WatchVariant } from '../config/storeConfig';
 import { formatNpr } from '../utils/order';
 import { isSafeVideoUrl } from '../utils/productValidation';
@@ -27,19 +27,37 @@ export function ProductDetailsView({
   const [quantity, setQuantity] = useState<number>(1);
   const [justAdded, setJustAdded] = useState<boolean>(false);
   const [videoActivated, setVideoActivated] = useState<boolean>(false);
+  const [videoBuffering, setVideoBuffering] = useState<boolean>(false);
+  const [useRawVideoFallback, setUseRawVideoFallback] = useState<boolean>(false);
+  const [videoMaxWidth, setVideoMaxWidth] = useState<number>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 480 : 720,
+  );
 
   const selectedVariant =
     product.variants.find((variant) => variant.id === selectedVariantId) || product.variants[0];
   const isAvailable = product.inStock && Boolean(selectedVariant?.inStock);
   const hasVideo = Boolean(product.videoUrl && isSafeVideoUrl(product.videoUrl));
-  const optimizedVideoUrl = hasVideo && product.videoUrl ? optimizeCloudinaryVideoUrl(product.videoUrl, 720) : '';
-  const videoPosterUrl = hasVideo && product.videoUrl ? getCloudinaryVideoPosterUrl(product.videoUrl, 720) : undefined;
+  const optimizedVideoUrl =
+    hasVideo && product.videoUrl ? optimizeCloudinaryVideoUrl(product.videoUrl, videoMaxWidth) : '';
+  const activeVideoUrl = useRawVideoFallback && product.videoUrl ? product.videoUrl : optimizedVideoUrl;
+  const videoPosterUrl =
+    hasVideo && product.videoUrl ? getCloudinaryVideoPosterUrl(product.videoUrl, videoMaxWidth) : undefined;
+
+  useEffect(() => {
+    const updateWidth = () => {
+      setVideoMaxWidth(window.innerWidth < 640 ? 480 : 720);
+    };
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
 
   useEffect(() => {
     setSelectedVariantId(product.variants[0]?.id || '');
     setActiveImageIndex(0);
     setQuantity(1);
     setVideoActivated(false);
+    setVideoBuffering(false);
+    setUseRawVideoFallback(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     // Only reset selection when navigating to a different watch ID so live price refreshes stay seamless.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +103,9 @@ export function ProductDetailsView({
               fetchPriority="high"
               maxWidth={1080}
               sizes="(max-width: 1024px) 100vw, 58vw"
-              containerClassName="relative aspect-[4/3] w-full overflow-hidden border border-[#E4E2DC] bg-[#F2F1EE]"
+              fitMode="smart"
+              aspectHint={0.9}
+              containerClassName="relative aspect-[4/5] max-h-[75svh] w-full overflow-hidden border border-[#E4E2DC] bg-[#F4F3EF] sm:aspect-square"
               className="h-full w-full object-cover"
             />
             {activeImage?.caption && (
@@ -95,7 +115,7 @@ export function ProductDetailsView({
             <div
               role="group"
               aria-label="Product gallery thumbnails"
-              className="mt-4 grid grid-cols-4 gap-3"
+              className="mt-4 grid grid-cols-4 gap-2.5 sm:gap-3"
             >
               {product.images.map((image, idx) => {
                 const isActive = idx === activeImageIndex;
@@ -115,7 +135,9 @@ export function ProductDetailsView({
                       alt={image.alt}
                       maxWidth={280}
                       sizes="140px"
-                      containerClassName="relative aspect-[4/3] w-full overflow-hidden bg-[#F2F1EE]"
+                      fitMode="smart"
+                      aspectHint={1}
+                      containerClassName="relative aspect-square w-full overflow-hidden bg-[#F4F3EF]"
                       className="h-full w-full object-cover"
                     />
                   </button>
@@ -135,30 +157,54 @@ export function ProductDetailsView({
                   )}
                 </div>
                 {videoActivated ? (
-                  <video
-                    src={optimizedVideoUrl}
-                    poster={videoPosterUrl}
-                    controls
-                    autoPlay
-                    playsInline
-                    preload="metadata"
-                    className="aspect-video w-full bg-[#111110] object-contain"
-                  />
+                  <div className="relative aspect-video max-h-[70svh] w-full overflow-hidden bg-[#111110]">
+                    <video
+                      key={activeVideoUrl}
+                      src={activeVideoUrl}
+                      poster={videoPosterUrl}
+                      controls
+                      autoPlay
+                      playsInline
+                      preload="auto"
+                      onLoadStart={() => setVideoBuffering(true)}
+                      onWaiting={() => setVideoBuffering(true)}
+                      onCanPlay={() => setVideoBuffering(false)}
+                      onPlaying={() => setVideoBuffering(false)}
+                      onError={() => {
+                        if (!useRawVideoFallback && product.videoUrl && activeVideoUrl !== product.videoUrl) {
+                          setUseRawVideoFallback(true);
+                          setVideoBuffering(true);
+                        } else {
+                          setVideoBuffering(false);
+                        }
+                      }}
+                      className="h-full w-full object-contain"
+                    />
+                    {videoBuffering && (
+                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#111110]/55 text-[#FAFAF9]">
+                        <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+                        <span className="text-xs font-medium tracking-wide">Loading video…</span>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setVideoActivated(true)}
+                    onClick={() => {
+                      setVideoBuffering(true);
+                      setVideoActivated(true);
+                    }}
                     aria-label={`Play product video for ${product.name}`}
-                    className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden bg-[#111110]"
+                    className="group relative flex aspect-video max-h-[70svh] w-full cursor-pointer items-center justify-center overflow-hidden bg-[#111110]"
                   >
                     {videoPosterUrl && (
                       <img
                         src={videoPosterUrl}
                         alt={`${product.name} video preview`}
-                        loading="lazy"
+                        loading="eager"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        className="absolute inset-0 h-full w-full object-cover opacity-80 transition-opacity duration-200 group-hover:opacity-95"
+                        className="absolute inset-0 h-full w-full object-contain opacity-85 transition-opacity duration-200 group-hover:opacity-100"
                       />
                     )}
                     <span className="relative z-10 inline-flex h-14 w-14 items-center justify-center border border-[#FAFAF9]/80 bg-[#111110]/70 text-[#FAFAF9] transition-transform duration-200 group-hover:scale-105">

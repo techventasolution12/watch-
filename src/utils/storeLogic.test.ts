@@ -15,6 +15,8 @@ import {
 } from './order';
 import {
   hasPurchaseFired,
+  initMetaPixel,
+  isMetaPixelHeadLoaded,
   isValidMetaPixelId,
   resetPixelPurchaseCacheForTests,
   trackConfirmedPurchase,
@@ -259,4 +261,57 @@ test('metaPixel validates IDs, passes NPR value, and strictly deduplicates Purch
     true,
   );
   assert.equal(duplicatePurchase, null);
+});
+
+test('initMetaPixel skips duplicate init when pixel was already loaded in <head>', () => {
+  resetPixelPurchaseCacheForTests();
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const prevDocument = (globalThis as { document?: unknown }).document;
+  const calls: unknown[][] = [];
+
+  try {
+    const fakeFbq = Object.assign(
+      (...args: unknown[]) => {
+        calls.push(args);
+      },
+      { queue: [] as unknown[], loaded: true, version: '2.0' },
+    );
+
+    (globalThis as { window?: unknown }).window = {
+      fbq: fakeFbq,
+      __metaPixelHeadLoaded: '2415870979175630',
+      sessionStorage: {
+        getItem: () => null,
+        setItem: () => {},
+        removeItem: () => {},
+      },
+    };
+    (globalThis as { document?: unknown }).document = {};
+
+    assert.equal(isMetaPixelHeadLoaded('2415870979175630'), true);
+    assert.equal(initMetaPixel('2415870979175630'), true);
+    assert.equal(calls.length, 0);
+
+    // Subsequent commerce events should still dispatch cleanly via window.fbq
+    const view = trackViewContent({
+      id: 'WATCH-1',
+      name: 'Tissot 1843',
+      valueNpr: 3399,
+    });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], 'track');
+    assert.equal(calls[0][1], 'ViewContent');
+    assert.deepEqual(calls[0][3], { eventID: view.eventId });
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+    if (prevDocument === undefined) {
+      delete (globalThis as { document?: unknown }).document;
+    } else {
+      (globalThis as { document?: unknown }).document = prevDocument;
+    }
+  }
 });

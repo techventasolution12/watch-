@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Watch } from 'lucide-react';
 import { buildCloudinarySrcSet, optimizeCloudinaryImageUrl } from '../utils/mediaOptimize';
 
@@ -11,6 +11,9 @@ interface SafeImageProps {
   fetchPriority?: 'high' | 'low' | 'auto';
   maxWidth?: number;
   sizes?: string;
+  fitMode?: 'cover' | 'contain' | 'smart';
+  aspectHint?: number;
+  noContainPadding?: boolean;
 }
 
 export function SafeImage({
@@ -22,9 +25,14 @@ export function SafeImage({
   fetchPriority = 'auto',
   maxWidth = 900,
   sizes,
+  fitMode = 'cover',
+  aspectHint = 4 / 3,
+  noContainPadding = false,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [useContain, setUseContain] = useState(fitMode === 'contain');
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   const trimmed = src.trim();
   const optimizedSrc = trimmed ? optimizeCloudinaryImageUrl(trimmed, maxWidth) : '';
@@ -32,18 +40,53 @@ export function SafeImage({
     ? buildCloudinarySrcSet(trimmed, maxWidth <= 320 ? [160, 320] : [480, 800, 1200])
     : undefined;
 
-  // Reset failure/load state whenever src changes so newly updated URLs render immediately.
+  const evaluateFit = (el: HTMLImageElement | null) => {
+    if (fitMode === 'contain') {
+      setUseContain(true);
+      return;
+    }
+    if (fitMode === 'cover' || !el || !el.naturalWidth || !el.naturalHeight) {
+      setUseContain(false);
+      return;
+    }
+    const naturalRatio = el.naturalWidth / el.naturalHeight;
+    const containerRatio =
+      el.parentElement && el.parentElement.clientWidth > 0 && el.parentElement.clientHeight > 0
+        ? el.parentElement.clientWidth / el.parentElement.clientHeight
+        : aspectHint;
+    const mismatch = Math.max(naturalRatio / containerRatio, containerRatio / naturalRatio);
+    setUseContain(mismatch > 1.28);
+  };
+
+  // Reset failure/load state whenever src changes, and immediately show cached images.
   useEffect(() => {
     setFailed(false);
+    setUseContain(fitMode === 'contain');
+    const el = imgRef.current;
+    if (el && el.complete) {
+      if (el.naturalWidth > 0) {
+        evaluateFit(el);
+        setLoaded(true);
+      } else {
+        setFailed(true);
+      }
+      return;
+    }
     setLoaded(false);
-  }, [optimizedSrc]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optimizedSrc, fitMode]);
 
   const showFallback = !optimizedSrc || failed;
+  const effectiveClass = useContain
+    ? `${className.replace(/\bobject-cover\b/g, '').trim()} object-contain${noContainPadding ? '' : ' p-1.5'}`
+    : className;
 
   return (
     <div className={containerClassName}>
       {!showFallback ? (
         <img
+          key={optimizedSrc}
+          ref={imgRef}
           src={optimizedSrc}
           srcSet={srcSet}
           sizes={srcSet ? sizes || '(max-width: 768px) 100vw, 60vw' : undefined}
@@ -52,9 +95,12 @@ export function SafeImage({
           decoding="async"
           fetchPriority={fetchPriority}
           referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
+          onLoad={(e) => {
+            evaluateFit(e.currentTarget);
+            setLoaded(true);
+          }}
           onError={() => setFailed(true)}
-          className={`${className} transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+          className={`${effectiveClass} transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0'}`}
         />
       ) : (
         <div

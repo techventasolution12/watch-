@@ -5,22 +5,25 @@ import { SafeImage } from './SafeImage';
 
 interface FeaturedCollectionProps {
   watches: WatchProduct[];
+  isLoading?: boolean;
   onViewDetails: (product: WatchProduct) => void;
   onBuyNow: (product: WatchProduct) => void;
 }
 
 export function FeaturedCollection({
   watches,
+  isLoading = false,
   onViewDetails,
   onBuyNow,
 }: FeaturedCollectionProps) {
-  const isSingleShowcase = watches.length === 1;
-  const hasSampleListing = watches.some((watch) => watch.isSampleListing);
+  const isSingleShowcase = !isLoading && watches.length === 1;
+  const hasSampleListing = !isLoading && watches.some((watch) => watch.isSampleListing);
 
   return (
     <section
       id="collection"
       aria-labelledby="featured-heading"
+      aria-busy={isLoading}
       className="border-b border-[#E4E2DC] bg-[#FAFAF9] py-20 sm:py-24"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -37,13 +40,39 @@ export function FeaturedCollection({
             </h2>
           </div>
           <p className="max-w-sm text-sm text-[#5C5A55]">
-            {hasSampleListing
-              ? 'Editable sample listing ready to be replaced from the Admin Portal with your verified watch details, pricing, and photographs.'
-              : 'All watches shown below are available for Cash on Delivery across Nepal.'}
+            {isLoading
+              ? 'Loading latest collection…'
+              : hasSampleListing
+                ? 'Editable sample listing ready to be replaced from the Admin Portal with your verified watch details, pricing, and photographs.'
+                : 'All watches shown below are available for Cash on Delivery across Nepal.'}
           </p>
         </div>
 
-        {watches.length === 0 ? (
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="flex animate-pulse flex-col border border-[#E4E2DC] bg-[#FFFFFF]"
+              >
+                <div className="aspect-[4/5] w-full bg-[#F2F1EE]" />
+                <div className="space-y-3 p-6">
+                  <div className="h-3 w-24 bg-[#E4E2DC]" />
+                  <div className="h-5 w-44 bg-[#E4E2DC]" />
+                  <div className="h-4 w-24 bg-[#E4E2DC]" />
+                  <div className="space-y-2 pt-2">
+                    <div className="h-3 w-full bg-[#F2F1EE]" />
+                    <div className="h-3 w-5/6 bg-[#F2F1EE]" />
+                  </div>
+                  <div className="flex gap-3 pt-4">
+                    <div className="h-10 flex-1 bg-[#E4E2DC]" />
+                    <div className="h-10 flex-1 border border-[#E4E2DC]" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : watches.length === 0 ? (
           <div className="border border-[#E4E2DC] bg-[#FFFFFF] p-12 text-center">
             <p className="font-display text-2xl font-medium text-[#111110]">
               New timepieces arriving soon
@@ -73,7 +102,9 @@ export function FeaturedCollection({
                     fetchPriority="high"
                     maxWidth={960}
                     sizes="(max-width: 1024px) 100vw, 58vw"
-                    containerClassName="relative aspect-[4/3] w-full overflow-hidden border border-[#E4E2DC] bg-[#F2F1EE]"
+                    fitMode="smart"
+                    aspectHint={0.9}
+                    containerClassName="relative aspect-[4/5] max-h-[72svh] w-full overflow-hidden border border-[#E4E2DC] bg-[#F4F3EF] sm:aspect-square"
                     className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
                   />
                 </button>
@@ -164,7 +195,9 @@ export function FeaturedCollection({
                     alt={watch.images[0]?.alt || watch.name}
                     maxWidth={640}
                     sizes="(max-width: 768px) 100vw, 33vw"
-                    containerClassName="relative aspect-[4/3] w-full overflow-hidden bg-[#F2F1EE]"
+                    fitMode="smart"
+                    aspectHint={0.8}
+                    containerClassName="relative aspect-[4/5] w-full overflow-hidden bg-[#F4F3EF]"
                     className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
                   />
                 </button>

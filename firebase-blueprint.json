@@ -204,6 +204,59 @@
         "updatedBy",
         "updatedAt"
       ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer Cash on Delivery (COD) order submitted from the storefront. Write-only for public customers; read and status updates restricted strictly to verified admins.",
+      "type": "object",
+      "properties": {
+        "orderReference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 25 },
+        "address": { "type": "string", "minLength": 8, "maxLength": 400 },
+        "cityDistrict": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "productSummary": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "variantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "unitPriceNpr": { "type": "number" },
+        "deliveryFeeNpr": { "type": "number" },
+        "orderTotalNpr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash on Delivery (Nepal Only)"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "dispatched", "delivered", "cancelled"]
+        },
+        "sourcePage": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderReference",
+        "customerName",
+        "phone",
+        "address",
+        "cityDistrict",
+        "productId",
+        "productSummary",
+        "variantName",
+        "quantity",
+        "unitPriceNpr",
+        "deliveryFeeNpr",
+        "orderTotalNpr",
+        "paymentMethod",
+        "notes",
+        "status",
+        "sourcePage",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -218,6 +271,12 @@
         "$ref": "#/entities/StoreSettings"
       },
       "description": "Publicly readable singleton store configuration (settingId == 'store'); admin-only writes."
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Customer COD orders containing PII. Public create with strict schema validation; admin-only get/list/status update; delete disabled for audit integrity."
     },
     "/admins/{adminUid}": {
       "schema": {

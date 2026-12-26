@@ -28,6 +28,7 @@ declare global {
       version?: string;
     };
     _fbq?: unknown;
+    __metaPixelHeadLoaded?: string;
   }
 }
 
@@ -39,6 +40,14 @@ let observer: ((event: PixelEventPayload) => void) | null = null;
 
 export function isValidMetaPixelId(pixelId: string): boolean {
   return /^\d{8,20}$/.test(pixelId.trim());
+}
+
+export function isMetaPixelHeadLoaded(pixelId: string): boolean {
+  const cleaned = pixelId.trim();
+  if (!cleaned || typeof window === 'undefined') {
+    return false;
+  }
+  return window.__metaPixelHeadLoaded === cleaned && typeof window.fbq === 'function';
 }
 
 export function setPixelObserver(fn: ((event: PixelEventPayload) => void) | null): void {
@@ -124,6 +133,11 @@ export function initMetaPixel(pixelId: string): boolean {
   pixelInitialized = true;
 
   if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return true;
+  }
+
+  // index.html <head> already initialized this pixel and fired the initial PageView.
+  if (isMetaPixelHeadLoaded(cleaned)) {
     return true;
   }
 

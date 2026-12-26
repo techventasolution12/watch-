@@ -41,7 +41,7 @@ test('optimizeCloudinaryVideoUrl and getCloudinaryVideoPosterUrl optimize video 
   const rawVideo = 'https://res.cloudinary.com/xrrnaolm/video/upload/v1735000000/watch.mp4';
   assert.equal(
     optimizeCloudinaryVideoUrl(rawVideo, 720),
-    'https://res.cloudinary.com/xrrnaolm/video/upload/f_auto,vc_auto,q_auto:eco,c_limit,w_720/v1735000000/watch.mp4',
+    'https://res.cloudinary.com/xrrnaolm/video/upload/f_mp4,q_auto:eco,c_limit,w_720/v1735000000/watch.mp4',
   );
   assert.equal(
     getCloudinaryVideoPosterUrl(rawVideo, 720),

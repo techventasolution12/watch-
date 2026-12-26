@@ -4,11 +4,42 @@ import { SafeImage } from './SafeImage';
 
 interface HeroSectionProps {
   settings: StoreSettings;
+  isLoading?: boolean;
   onShopNow: () => void;
   onExploreCollection: () => void;
 }
 
-export function HeroSection({ settings, onShopNow, onExploreCollection }: HeroSectionProps) {
+export function HeroSection({
+  settings,
+  isLoading = false,
+  onShopNow,
+  onExploreCollection,
+}: HeroSectionProps) {
+  if (isLoading) {
+    return (
+      <section
+        aria-label="Loading hero showcase"
+        aria-busy="true"
+        className="relative overflow-hidden bg-[#111110] text-[#FAFAF9]"
+      >
+        <div className="mx-auto flex min-h-[480px] w-full max-w-6xl items-center px-4 py-14 sm:min-h-[560px] sm:px-6 sm:py-20 lg:min-h-[min(640px,calc(100svh-4rem))] lg:px-8">
+          <div className="w-full max-w-xl animate-pulse space-y-6">
+            <div className="h-3 w-36 bg-[#FAFAF9]/15" />
+            <div className="space-y-3">
+              <div className="h-12 w-full max-w-md bg-[#FAFAF9]/15" />
+              <div className="h-12 w-3/4 bg-[#FAFAF9]/15" />
+            </div>
+            <div className="h-5 w-full max-w-sm bg-[#FAFAF9]/10" />
+            <div className="flex gap-4 pt-3">
+              <div className="h-12 w-36 bg-[#FAFAF9]/20" />
+              <div className="h-12 w-44 border border-[#FAFAF9]/25 bg-transparent" />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="Hero showcase"
@@ -23,13 +54,13 @@ export function HeroSection({ settings, onShopNow, onExploreCollection }: HeroSe
         maxWidth={1440}
         sizes="100vw"
         containerClassName="absolute inset-0 bg-[#111110]"
-        className="h-full w-full object-cover object-[72%_center] sm:object-[68%_center] lg:object-center"
+        className="h-full w-full object-cover object-center sm:object-[66%_center] lg:object-center"
       />
 
       {/* Measured contrast scrims for guaranteed WCAG AA legibility across mobile & desktop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0C0B]/92 via-[#0C0C0B]/80 to-[#0C0C0B]/55 sm:via-[#0C0C0B]/65 sm:to-[#0C0C0B]/15"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0C0C0B]/92 via-[#0C0C0B]/78 to-[#0C0C0B]/50 sm:via-[#0C0C0B]/64 sm:to-[#0C0C0B]/15"
       />
       <div
         aria-hidden="true"
@@ -37,7 +68,7 @@ export function HeroSection({ settings, onShopNow, onExploreCollection }: HeroSe
       />
 
       {/* Foreground editorial copy aligned to container */}
-      <div className="relative z-10 mx-auto flex min-h-[540px] w-full max-w-6xl items-center px-4 py-20 sm:min-h-[600px] sm:px-6 lg:min-h-[660px] lg:px-8">
+      <div className="relative z-10 mx-auto flex min-h-[480px] w-full max-w-6xl items-center px-4 py-14 sm:min-h-[560px] sm:px-6 sm:py-20 lg:min-h-[min(640px,calc(100svh-4rem))] lg:px-8">
         <div className="max-w-xl">
           {settings.tagline && (
             <p className="mb-5 text-xs font-medium tracking-[0.18em] text-[#D8D3C8] uppercase">

@@ -25,6 +25,7 @@ import {
   type OrderValidationErrors,
 } from '../utils/order';
 import { trackConfirmedPurchase } from '../utils/metaPixel';
+import { submitFirestoreOrder } from '../utils/orderService';
 import { type StoreSettings } from '../utils/storeSettingsValidation';
 
 export interface OrderInitialSelection {
@@ -190,7 +191,9 @@ export function OrderModal({
     };
 
     setLastPayload(payload);
-    const submission = await submitCodOrder(payload);
+    const submission = storeConfig.orderBackend.customEndpoint
+      ? await submitCodOrder(payload)
+      : await submitFirestoreOrder(payload);
     setIsSubmitting(false);
     setResult(submission);
 

@@ -361,6 +361,107 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function hasExactOrderCreateKeys(data) {
+      let keys = [
+        'orderReference',
+        'customerName',
+        'phone',
+        'address',
+        'cityDistrict',
+        'productId',
+        'productSummary',
+        'variantName',
+        'quantity',
+        'unitPriceNpr',
+        'deliveryFeeNpr',
+        'orderTotalNpr',
+        'paymentMethod',
+        'notes',
+        'status',
+        'sourcePage',
+        'createdAt',
+        'updatedAt'
+      ];
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
+    }
+
+    function isValidOrderData(data, orderId) {
+      return data.orderReference is string
+        && data.orderReference == orderId
+        && isValidId(data.orderReference)
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 100
+        && data.phone is string
+        && data.phone.size() >= 7
+        && data.phone.size() <= 25
+        && data.address is string
+        && data.address.size() >= 8
+        && data.address.size() <= 400
+        && data.cityDistrict is string
+        && data.cityDistrict.size() >= 2
+        && data.cityDistrict.size() <= 80
+        && data.productId is string
+        && data.productId.size() >= 1
+        && data.productId.size() <= 80
+        && data.productSummary is string
+        && data.productSummary.size() >= 1
+        && data.productSummary.size() <= 240
+        && data.variantName is string
+        && data.variantName.size() >= 1
+        && data.variantName.size() <= 120
+        && data.quantity is int
+        && data.quantity >= 1
+        && data.quantity <= 10
+        && data.unitPriceNpr is int
+        && data.unitPriceNpr >= 0
+        && data.unitPriceNpr <= 50000000
+        && data.deliveryFeeNpr is int
+        && data.deliveryFeeNpr >= 0
+        && data.deliveryFeeNpr <= 100000
+        && data.orderTotalNpr is int
+        && data.orderTotalNpr == (data.unitPriceNpr * data.quantity) + data.deliveryFeeNpr
+        && data.paymentMethod == 'Cash on Delivery (Nepal Only)'
+        && data.notes is string
+        && data.notes.size() <= 500
+        && isValidOrderStatus(data.status)
+        && data.sourcePage is string
+        && data.sourcePage.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Customer Cash on Delivery Orders (PII Isolated: public create-only, admin read/update) ---
+    match /orders/{orderId} {
+      allow get: if isVerifiedUser()
+        && isValidId(orderId)
+        && isAdmin();
+
+      allow list: if isVerifiedUser() && isAdmin();
+
+      allow create: if isValidId(orderId)
+        && hasExactOrderCreateKeys(incoming())
+        && isValidOrderData(incoming(), orderId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+        && isValidOrderStatus(incoming().status)
+        && incoming().notes is string
+        && incoming().notes.size() <= 500
+        && incoming().updatedAt == request.time
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
     // --- Read-Only Admin RBAC Collection (never writable from clients) ---
     match /admins/{adminUid} {
       allow get: if isVerifiedUser()

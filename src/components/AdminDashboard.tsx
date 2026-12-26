@@ -31,8 +31,15 @@ import {
   productToDraft,
   type ProductDraft,
 } from '../utils/productValidation';
+import {
+  subscribeAdminOrders,
+  updateOrderStatus,
+  type OrderStatus,
+  type StoredCodOrder,
+} from '../utils/orderService';
 import { saveStoreSettings } from '../utils/storeSettingsService';
 import { type StoreSettings } from '../utils/storeSettingsValidation';
+import { AdminOrdersView } from './AdminOrdersView';
 import { ProductEditor } from './ProductEditor';
 import { SafeImage } from './SafeImage';
 import { StoreSettingsEditor } from './StoreSettingsEditor';
@@ -43,7 +50,7 @@ interface AdminDashboardProps {
   onBackToStore: () => void;
 }
 
-type AdminTab = 'watches' | 'settings';
+type AdminTab = 'watches' | 'orders' | 'settings';
 
 export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDashboardProps) {
   const [products, setProducts] = useState<WatchProduct[]>([]);
@@ -53,6 +60,9 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
   const [notice, setNotice] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('watches');
+  const [orders, setOrders] = useState<StoredCodOrder[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState<ProductDraft | null>(null);
   const [editingIsNew, setEditingIsNew] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -73,6 +83,24 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
         setIsQuotaError(isQuotaExceededError(err));
         setError(parseFirestoreErrorMessage(err));
         setLoading(false);
+      },
+    );
+
+    return unsubscribe;
+  }, [user.uid]);
+
+  useEffect(() => {
+    setOrdersLoading(true);
+    setOrdersError(null);
+
+    const unsubscribe = subscribeAdminOrders(
+      (list) => {
+        setOrders(list);
+        setOrdersLoading(false);
+      },
+      (err) => {
+        setOrdersError(parseFirestoreErrorMessage(err));
+        setOrdersLoading(false);
       },
     );
 
@@ -108,6 +136,20 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
       setIsQuotaError(isQuotaExceededError(err));
       setError(parseFirestoreErrorMessage(err));
       throw err;
+    }
+  };
+
+  const handleUpdateOrder = async (orderReference: string, status: OrderStatus, notes: string) => {
+    setError(null);
+    setIsQuotaError(false);
+    try {
+      await updateOrderStatus(orderReference, status, notes);
+      showTransientNotice(`Order ${orderReference} updated to ${status}.`);
+    } catch (err) {
+      setIsQuotaError(isQuotaExceededError(err));
+      const msg = parseFirestoreErrorMessage(err);
+      setError(msg);
+      throw new Error(msg);
     }
   };
 
@@ -179,6 +221,7 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
   const liveCount = products.filter((p) => p.active !== false).length;
   const hiddenCount = products.filter((p) => p.active === false).length;
   const outOfStockCount = products.filter((p) => !p.inStock).length;
+  const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
@@ -245,11 +288,11 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
         </div>
       )}
 
-      {/* Section Tabs: Watches vs Store Settings */}
+      {/* Section Tabs: Watches, Orders, Store Settings */}
       <div
         role="tablist"
         aria-label="Admin sections"
-        className="mt-6 flex gap-6 border-b border-[#E4E2DC]"
+        className="mt-6 flex flex-wrap gap-x-6 gap-y-1 border-b border-[#E4E2DC]"
       >
         <button
           type="button"
@@ -263,6 +306,23 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
           }`}
         >
           Watches ({products.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'orders'}
+          onClick={() => {
+            setEditingDraft(null);
+            setActiveTab('orders');
+          }}
+          className={`min-h-[44px] cursor-pointer border-b-2 pb-2 text-sm font-medium transition-colors tabular-nums ${
+            activeTab === 'orders'
+              ? 'border-[#111110] text-[#111110]'
+              : 'border-transparent text-[#5C5A55] hover:text-[#111110]'
+          }`}
+        >
+          Orders ({orders.length}
+          {pendingOrdersCount > 0 ? ` · ${pendingOrdersCount} new` : ''})
         </button>
         <button
           type="button"
@@ -282,7 +342,16 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
         </button>
       </div>
 
-      {activeTab === 'settings' ? (
+      {activeTab === 'orders' ? (
+        <div className="mt-8">
+          <AdminOrdersView
+            orders={orders}
+            loading={ordersLoading}
+            error={ordersError}
+            onUpdateOrder={handleUpdateOrder}
+          />
+        </div>
+      ) : activeTab === 'settings' ? (
         <div className="mt-8">
           <StoreSettingsEditor currentSettings={storeSettings} onSave={handleSaveSettings} />
         </div>
@@ -327,13 +396,17 @@ export function AdminDashboard({ user, storeSettings, onBackToStore }: AdminDash
 
           {/* COD Orders Privacy Note */}
           <div className="mt-6 border border-[#E4E2DC] bg-[#F5F4F0] px-5 py-4 text-xs leading-relaxed text-[#4C4A46]">
-            <strong className="font-semibold text-[#111110]">Customer COD Orders:</strong> For
-            privacy, customer names, phone numbers, and delivery addresses are{' '}
-            <em>never</em> stored in Firestore or exposed publicly. All submitted COD orders arrive
-            privately in your Netlify dashboard under{' '}
-            <strong className="font-medium text-[#111110]">Forms → cod-order</strong>. Enable email
-            alerts under{' '}
-            <strong className="font-medium text-[#111110]">Netlify → Forms → Notifications</strong>.
+            <strong className="font-semibold text-[#111110]">Customer COD Orders:</strong> Submitted
+            orders are saved privately in Firestore under the{' '}
+            <button
+              type="button"
+              onClick={() => setActiveTab('orders')}
+              className="cursor-pointer font-semibold text-[#111110] underline underline-offset-4 hover:text-[#5C5A55]"
+            >
+              Orders tab ({orders.length})
+            </button>
+            . Only verified administrator accounts can view customer names, phone numbers, and
+            delivery addresses.
           </div>
 
           {/* Action Toolbar */}

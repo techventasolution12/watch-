@@ -20,7 +20,7 @@ interface SignedUploadResponse {
   error?: string;
 }
 
-const SIGN_ENDPOINT = '/.netlify/functions/sign-cloudinary-upload';
+const SIGN_ENDPOINT = '/api/sign-cloudinary-upload';
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
@@ -65,7 +65,7 @@ async function requestSignedUploadParams(kind: MediaKind): Promise<Required<Omit
   if (!contentType.includes('application/json')) {
     if (response.status === 404) {
       throw new Error(
-        'Signed upload function is only active after deploying to Netlify (or running Netlify Dev locally). You can paste a direct https:// media link below in the meantime.',
+        'Signed upload API endpoint (/api/sign-cloudinary-upload) is not reachable right now. Ensure the Cloud Run server is running, or paste a direct https:// media link below.',
       );
     }
     throw new Error(`Upload authorization failed (HTTP ${response.status}).`);
